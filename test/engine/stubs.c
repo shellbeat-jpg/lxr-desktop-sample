@@ -97,3 +97,10 @@ const int16_t* sampleFlash_wave(uint8_t k) { (void)k; return 0; }
 uint8_t sampleFlash_getWaveCount(void) { return 0; }
 const char* sampleFlash_waveName(uint8_t k) { (void)k; return ""; }
 void voiceMorph_tick(void) { }
+//MOD (1.2.12+): faders at full, no recorder, no FX preset loading, no wave tables
+float adc_getFaderVolumeRaw(uint8_t idx) { (void)idx; return 1.f; }
+volatile uint8_t rec_state = 0;
+void rec_push(const int16_t* st1) { (void)st1; }
+uint8_t menu_fxPresetLoading = 0;
+uint8_t menu_ownRoleText(const uint16_t par) { (void)par; return 0; }
+const int16_t* sampleFlash_table(uint8_t k, uint8_t* frames) { (void)k; if(frames) *frames = 0; return 0; }

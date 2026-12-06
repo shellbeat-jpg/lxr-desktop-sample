@@ -181,6 +181,7 @@ static uint32_t tablesHash(void)
 #define HAVE_VOICE_SLOTS 1
 #if __has_include("Preset/KitEngines.h")
 #include "Preset/KitEngines.h"
+#include "menu/CcNr2Text.h"
 #include "Soundengine/MIDI/MidiParser.h"
 #ifdef KIT_ENGINES_BLOCK_SIZE	//the engine checks need the current KitEngines API (older trees only render)
 #define HAVE_KIT_ENGINES 1
@@ -549,6 +550,108 @@ static int engineTest(void)
 extern uint8_t mixer_limiterOn __attribute__((weak));
 
 //---------------------------------------------------------------- main
+
+#ifdef HAVE_KIT_ENGINES
+//---------------------------------------------------------------- MOD: --kit
+//--kit <file.snd> <dir>: load a kit file like the device (engines, parameters, LFO and
+//velocity targets) and render each track alone (note 60, velocity 127, 1.5 s) through
+//the mixer and FX: <dir>/trackN.wav (stereo, DAC 1 + DAC 2). Prints level, length and
+//NaN per track.
+static void wavLe(FILE* f, uint32_t v, int n) { for(int i=0;i<n;i++) fputc((int)((v >> (8*i)) & 0xff), f); }
+static int renderKitFile(const char* file, const char* dir)
+{
+	FILE* f = fopen(file, "rb");
+	if(!f) { perror(file); return 2; }
+	static uint8_t d[4096];
+	const size_t n = fread(d, 1, sizeof d, f);
+	fclose(f);
+	if(n < 8 + END_OF_SOUND_PARAMETERS) { fprintf(stderr, "%s: too short\n", file); return 2; }
+	const uint8_t* par = d + 8;
+	kitEngines_decode(d + 8 + END_OF_SOUND_PARAMETERS, (uint16_t)(n - 8 - END_OF_SOUND_PARAMETERS), kitEngines);
+	kitEngines_apply();
+	for(uint16_t p = 0; p < END_OF_SOUND_PARAMETERS; p++)
+	{
+		activeParameters[p] = par[p];
+		if(!skipParam(p) || (p >= PAR_VOICE_LFO1 && p <= PAR_VOICE_LFO6)) sendParam(p, par[p]);
+	}
+	const uint8_t numTargets = getNumModTargets();
+	for(uint8_t v = 0; v < 6; v++)
+	{
+		const uint8_t vt = par[PAR_VEL_DEST_1+v], lt = par[PAR_TARGET_LFO1+v];
+		if(vt >= numTargets || lt >= numTargets)
+			printf("voice %d: target index out of range (velocity %d, LFO %d of %d)\n", v+1, vt, lt, numTargets);
+		if(lt || vt) printf("voice %d: LFO (on voice %d) -> par %d, velocity -> par %d\n", v+1, par[PAR_VOICE_LFO1+v], lt < numTargets ? modTargets[lt].param : -1, vt < numTargets ? modTargets[vt].param : -1);
+		sendTarget(FRONT_CC_VELO_TARGET, v, vt < numTargets ? (uint8_t)modTargets[vt].param : 0);
+		sendTarget(FRONT_CC_LFO_TARGET, v, lt < numTargets ? (uint8_t)modTargets[lt].param : 0);
+	}
+	for(int k = 0; k < 50; k++) mixer_calcNextSampleBlock(engOut, engOut2);
+	printf("after load: %s\n", slotHasNan() ? "NaN" : "ok");
+	static int nanBlocks[NUM_VOICE_SLOTS];
+	const int blocks = (int)(1.5f * 44140.f / OUTPUT_DMA_SIZE);
+	for(uint8_t track = 0; track < 7; track++)
+	{
+		char path[512];
+		snprintf(path, sizeof path, "%s/track%d.wav", dir, track + 1);
+		FILE* w = fopen(path, "wb");
+		if(!w) { perror(path); return 2; }
+		const uint32_t frames = (uint32_t)blocks * OUTPUT_DMA_SIZE, bytes = frames * 4;
+		fwrite("RIFF", 1, 4, w); wavLe(w, 36 + bytes, 4); fwrite("WAVEfmt ", 1, 8, w); wavLe(w, 16, 4);
+		wavLe(w, 1, 2); wavLe(w, 2, 2); wavLe(w, 44140, 4); wavLe(w, 44140 * 4, 4); wavLe(w, 4, 2); wavLe(w, 16, 2);
+		fwrite("data", 1, 4, w); wavLe(w, bytes, 4);
+		voiceControl_noteOn(track, 60, 127);
+		int peak = 0, nan = 0, last = -1;
+		double e = 0;
+		for(int b = 0; b < blocks; b++)
+		{
+			mixer_calcNextSampleBlock(engOut, engOut2);
+			for(int i = 0; i < OUTPUT_DMA_SIZE * 2; i++)
+			{
+				int s = engOut[i] + engOut2[i];
+				if(s > 32767) s = 32767;
+				if(s < -32768) s = -32768;
+				wavLe(w, (uint16_t)(int16_t)s, 2);
+				if(abs(s) > peak) peak = abs(s);
+				if(abs(s) > 32) last = b;
+				e += (double)s * s;
+			}
+			{
+				static float pf, pg, pq, pd, ps1, ps2;
+				const ResonantFilter* hf = &voiceSlots[5].u.c.filter;
+				if(isnan(hf->s1) && !isnan(ps1)) printf("   before NaN: f %g g %g q %g drive %g s1 %g s2 %g | now f %g g %g q %g drive %g\n", pf, pg, pq, pd, ps1, ps2, hf->f, hf->g, hf->q, hf->drive);
+				pf = hf->f; pg = hf->g; pq = hf->q; pd = hf->drive; ps1 = hf->s1; ps2 = hf->s2;
+			}
+			if(slotHasNan() && !nan)
+				for(int sl = 0; sl < NUM_VOICE_SLOTS; sl++)
+				{
+					const VoiceCommon* c = &voiceSlots[sl].u.c;
+					if(isnan(c->egValueOscVol) || isnan(c->filter.s1) || isnan(c->filter.s2) || isnan(c->combinedVolume))
+						printf("   block %d slot %d NaN: eg %g filter %g %g vol %g\n", b, sl + 1, c->egValueOscVol, c->filter.s1, c->filter.s2, c->combinedVolume);
+				}
+			nan |= slotHasNan();
+			for(int sl = 0; sl < NUM_VOICE_SLOTS; sl++)
+			{
+				const VoiceCommon* c = &voiceSlots[sl].u.c;
+				if(isnan(c->filter.s1) || isnan(c->filter.s2) || isinf(c->filter.s1) || fabsf(c->filter.s1) > 100.f) nanBlocks[sl]++;
+			}
+		}
+		fclose(w);
+		for(int sl = 0; sl < NUM_VOICE_SLOTS; sl++)
+		{
+			const VoiceCommon* c = &voiceSlots[sl].u.c;
+			if(isnan(c->egValueOscVol) || isnan(c->filter.s1) || isnan(c->filter.s2) || isnan(c->combinedVolume))
+				printf("   slot %d NaN: eg %g filter %g %g vol %g\n", sl + 1, c->egValueOscVol, c->filter.s1, c->filter.s2, c->combinedVolume);
+		}
+		printf("track %d: peak %5d  rms %7.1f  sound %4d ms%s\n", track + 1, peak, sqrt(e / (blocks * OUTPUT_DMA_SIZE * 2.0)),
+			(last + 1) * OUTPUT_DMA_SIZE * 1000 / 44140, nan ? "  NaN!" : "");
+		for(int k = 0; k < 200; k++) mixer_calcNextSampleBlock(engOut, engOut2);	//let FX tails pass
+	}
+	printf("blocks with a filter state NaN/inf/>100 per slot:");
+	for(int sl = 0; sl < NUM_VOICE_SLOTS; sl++) printf(" %d", nanBlocks[sl]);
+	printf("\n");
+	return 0;
+}
+#endif
+
 int main(int argc, char** argv)
 {
 	//--no-limiter: render with the stock mix (compare with trees before the 32-bit mix)
@@ -560,6 +663,16 @@ int main(int argc, char** argv)
 		argc--;
 	}
 #ifdef HAVE_VOICE_SLOTS
+#ifdef HAVE_KIT_ENGINES
+	if(argc == 4 && strcmp(argv[1], "--kit") == 0)
+	{
+		mapPeripherals();
+		for(int i = 0; i < 6; i++) faders[i] = 1.f;
+		setJackSwitches(0xf);
+		soundengine_init();
+		return renderKitFile(argv[2], argv[3]);
+	}
+#endif
 	if(argc == 2 && strcmp(argv[1], "--engines") == 0)
 	{
 		mapPeripherals();

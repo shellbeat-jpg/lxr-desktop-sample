@@ -22,6 +22,11 @@ slot's 7 engine specific parameters must change the sound of the engine it runs 
 the roles that engine doesn't have). The voice level checks render a copy of the voice,
 so they don't depend on the mixer, FX or the other voices.
 
+`render --kit <file.snd> <dir>` loads a kit file like the device (engines, parameters, LFO and
+velocity targets) and renders each track alone into `<dir>/trackN.wav`, with level, length and
+any filter state that runs away (NaN, inf). `ENGINE_CFLAGS` replaces the strict flags of
+`build.sh` (e.g. `-O2 -ffast-math` like the firmware).
+
 How it works:
 - The engine is driven only through entry points that stay stable across refactorings:
   `soundengine_init()`, `frontParser_parseUartData()` (the UI's byte stream: parameters,

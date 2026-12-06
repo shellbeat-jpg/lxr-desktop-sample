@@ -11,6 +11,8 @@
  * NOTICE.md. See LICENSE and NOTICE.md in the root of the repository.
  */
 
+#include <string.h>
+#include <math.h>
 #include "Soundengine/DSPAudio/ResonantFilter.h"
 
 
@@ -99,6 +101,11 @@ IN_ITCM_RAM void SVF_setDrive(ResonantFilter* filter,float drive)
 //------------------------------------------------------------------------------------
 IN_ITCM_RAM void SVF_directSetFilterValue(ResonantFilter* filter, float val)
 {
+	//MOD: a modulated frequency (LFO, velocity, automation on top of a high cutoff) can go
+	//beyond 1: fastTan() has its pole near pi/2 (val ~1.12), the filter state becomes NaN and
+	//the voice stays silent until its engine is chosen again
+	if(!(val > 0.f)) val = 0.f;
+	else if(val > 1.f) val = 1.f;
 	filter->f = val*(0.5f*0.90f);
 	filter->g  = fastTan(M_PI * filter->f );
 
@@ -122,6 +129,31 @@ IN_ITCM_RAM float softClipTwo(float in)
 //	if(in < -0.76159415595576488811945828260479f) return fastTanh(in+0.76159415595576488811945828260479f)-0.76159415595576488811945828260479f;
 
 //	return in;
+}
+//MOD: the firmware is built with -ffast-math: the compiler assumes there is no NaN and
+//removes a test like (x != x) completely (also under optimize("O0")). The stock check
+//never ran on the device: a filter state that became NaN stayed NaN and the voice silent
+//until its engine was chosen again. The test is done on the bits instead (integer
+//operations stay): NaN, infinite and runaway values (|x| >= 16, far beyond the +-1 the
+//filter works in) count as broken.
+#define SVF_STATE_MAX	8.f	//MOD: the states stay within +-1 normally
+static inline uint32_t svf_isBroken(const float x)
+{
+	uint32_t u;
+	memcpy(&u, &x, sizeof u);
+	return ((u >> 23) & 0xffu) >= 127u + 4u;	/* exponent: |x| >= 16, inf, NaN */
+}
+//a broken state restarts the filter (a click instead of a silent voice)
+IN_ITCM_RAM static void svf_guard(ResonantFilter* filter)
+{
+	if(svf_isBroken(filter->s1) || svf_isBroken(filter->s2))
+	{
+		filter->s1 = 0.f;
+		filter->s2 = 0.f;
+#if ENABLE_NONLINEAR_INTEGRATORS
+		filter->zi = 0.f;
+#endif
+	}
 }
 #pragma GCC push_options
 #pragma GCC optimize("O0")
@@ -211,8 +243,7 @@ IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, in
 
 	} else {
 
-		filter->s1 = removeMaliciousSample(filter->s1);
-		filter->s2 = removeMaliciousSample(filter->s2);
+		svf_guard(filter);	//MOD (was removeMaliciousSample(): no effect with -ffast-math)
 		for(i=0;i<size;i++)
 		{
 
@@ -284,6 +315,10 @@ IN_ITCM_RAM void SVF_calcBlockZDF(ResonantFilter* filter, const uint8_t type, in
 			//result = a × b + c
 			filter->s2 = fmaf(2*f , t1*y0, filter->s2);
 #endif
+			//MOD: bounded states: high resonance, drive and cutoff together could run away to
+			//inf/NaN within a block (vmaxnm/vminnm: also a NaN becomes the bound)
+			filter->s1 = fminf(fmaxf(filter->s1, -SVF_STATE_MAX), SVF_STATE_MAX);
+			filter->s2 = fminf(fmaxf(filter->s2, -SVF_STATE_MAX), SVF_STATE_MAX);
 
 			int32_t tmp;
 			switch(type)
@@ -432,6 +467,7 @@ IN_ITCM_RAM void SVF_calcBlockCheapZDF(ResonantFilter* filter, const uint8_t typ
 
 	} else {
 
+		svf_guard(filter);	//MOD
 		for(i=0;i<size;i++)
 		{
 	#if USE_SHAPER_NONLINEARITY
@@ -495,6 +531,10 @@ IN_ITCM_RAM void SVF_calcBlockCheapZDF(ResonantFilter* filter, const uint8_t typ
 			//result = a × b + c
 			filter->s2 = fmaf(2*f , t1*y0, filter->s2);
 #endif
+			//MOD: bounded states: high resonance, drive and cutoff together could run away to
+			//inf/NaN within a block (vmaxnm/vminnm: also a NaN becomes the bound)
+			filter->s1 = fminf(fmaxf(filter->s1, -SVF_STATE_MAX), SVF_STATE_MAX);
+			filter->s2 = fminf(fmaxf(filter->s2, -SVF_STATE_MAX), SVF_STATE_MAX);
 
 			int32_t tmp;
 			switch(type)
