@@ -588,8 +588,10 @@ static int renderKitFile(const char* file, const char* dir)
 	printf("after load: %s\n", slotHasNan() ? "NaN" : "ok");
 	static int nanBlocks[NUM_VOICE_SLOTS];
 	const int blocks = (int)(1.5f * 44140.f / OUTPUT_DMA_SIZE);
+	const char* only = getenv("KIT_TRACK");	//1..7: render only this track
 	for(uint8_t track = 0; track < 7; track++)
 	{
+		if(only && atoi(only) != track + 1) continue;
 		char path[512];
 		snprintf(path, sizeof path, "%s/track%d.wav", dir, track + 1);
 		FILE* w = fopen(path, "wb");

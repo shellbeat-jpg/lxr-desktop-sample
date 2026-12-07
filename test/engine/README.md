@@ -24,7 +24,7 @@ so they don't depend on the mixer, FX or the other voices.
 
 `render --kit <file.snd> <dir>` loads a kit file like the device (engines, parameters, LFO and
 velocity targets) and renders each track alone into `<dir>/trackN.wav`, with level, length and
-any filter state that runs away (NaN, inf). `ENGINE_CFLAGS` replaces the strict flags of
+any filter state that runs away (NaN, inf). `KIT_TRACK=N` renders only track N. `ENGINE_CFLAGS` replaces the strict flags of
 `build.sh` (e.g. `-O2 -ffast-math` like the firmware).
 
 How it works:
