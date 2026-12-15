@@ -25,7 +25,7 @@ endif()
 project(XT
     VERSION 1.2.14
     DESCRIPTION "XT firmware for LXR-02: custom firmware for the Erica Synths LXR-02 drum machine, with the OpenElixir-02 1.2 modifications"
-    LANGUAGES C ASM
+    LANGUAGES C CXX ASM
 )
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -40,6 +40,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Same optimisation as the original STM32CubeIDE configurations: the audio
 # engine has to run at -O3 to keep up in real time, even in Debug builds.
 set(CMAKE_C_FLAGS_DEBUG     "-O3 -g3")
+set(CMAKE_CXX_FLAGS_DEBUG   "-O2 -g3")	# PROTOTYPE: Rings (C++)
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g0")
 set(CMAKE_C_FLAGS_RELEASE   "-O3 -g0")
 set(CMAKE_ASM_FLAGS_DEBUG   "-g3")
 set(CMAKE_ASM_FLAGS_RELEASE "")
@@ -93,6 +95,7 @@ add_subdirectory(Middlewares)
 add_subdirectory(Core)
 
 add_executable(${PROJECT_NAME})
+set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE C)	# PROTOTYPE: no C++ runtime (Rings needs none)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     # Object libraries only contribute their objects to direct dependents,
     # so every one of them is listed here.

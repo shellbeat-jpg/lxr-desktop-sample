@@ -86,6 +86,7 @@ add_library(lxr_dsp OBJECT
     Src/Soundengine/DSPAudio/Fm2Voice.c
     Src/Soundengine/DSPAudio/WaveVoice.c
     Src/Soundengine/DSPAudio/VoxVoice.c
+    Src/Soundengine/DSPAudio/RingsVoice.c
     Src/Soundengine/DSPAudio/WaveBasic.c
     Src/Soundengine/DSPAudio/lfo.c
     Src/Soundengine/DSPAudio/mixer.c
@@ -115,6 +116,23 @@ add_library(lxr_dsp OBJECT
     Src/Soundengine/DSPAudio/FX/VerbTools/VerbDelay.c
     Src/Soundengine/DSPAudio/FX/VerbTools/VerbModDelay.c
 )
+
+# PROTOTYPE: Rings (Mutable Instruments, MIT) as an effect of FX slot A
+set(LXR_RINGS_DIR Src/Soundengine/DSPAudio/FX/rings)
+add_library(lxr_rings OBJECT
+    Src/Soundengine/DSPAudio/FX/RingsFx.cc
+    Src/Soundengine/DSPAudio/RingsVoiceCore.cc
+    ${LXR_RINGS_DIR}/rings/dsp/fm_voice.cc
+    ${LXR_RINGS_DIR}/rings/dsp/part.cc
+    ${LXR_RINGS_DIR}/rings/dsp/resonator.cc
+    ${LXR_RINGS_DIR}/rings/dsp/string.cc
+    ${LXR_RINGS_DIR}/rings/resources.cc
+    ${LXR_RINGS_DIR}/stmlib/dsp/units.cc
+    ${LXR_RINGS_DIR}/stmlib/utils/random.cc
+)
+target_include_directories(lxr_rings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/${LXR_RINGS_DIR})
+target_compile_options(lxr_rings PRIVATE -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit
+    -ffast-math -ffunction-sections -fdata-sections -Wno-unused-parameter)
 
 # Audio engine: codec/I2S DMA, sample block rendering, FX bus, clock/trigger I/O.
 add_library(lxr_engine OBJECT
@@ -160,6 +178,7 @@ set(LXR_APP_MODULES
     lxr_midi
     lxr_sequencer
     lxr_usb_app
+    lxr_rings
 )
 foreach(module IN LISTS LXR_APP_MODULES)
     target_link_libraries(${module} PUBLIC lxr_app_common)

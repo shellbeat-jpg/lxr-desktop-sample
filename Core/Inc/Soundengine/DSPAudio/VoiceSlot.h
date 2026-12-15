@@ -27,6 +27,7 @@
 #include "Soundengine/DSPAudio/Fm2Voice.h"
 #include "Soundengine/DSPAudio/WaveVoice.h"
 #include "Soundengine/DSPAudio/VoxVoice.h"
+#include "Soundengine/DSPAudio/RingsVoice.h"	//PROTOTYPE
 #include "Parameters.h"
 
 #define NUM_VOICE_SLOTS	6
@@ -43,6 +44,7 @@ enum VoiceEngine
 	ENGINE_FM2		= 5,	//MOD: 2-operator FM percussion (test)
 	ENGINE_WAVE		= 6,	//MOD: wavetable (test)
 	ENGINE_VOX		= 7,	//MOD: voice / syrinx physical model (test)
+	ENGINE_RINGS	= 8,	//PROTOTYPE: Rings resonator (one slot at a time)
 	NUM_ENGINES
 };
 
@@ -59,6 +61,7 @@ typedef struct
 		Fm2Voice	fm2;
 		WaveVoice	wave;
 		VoxVoice	vox;
+		RingsVoice	rings;	//PROTOTYPE
 	} u;
 	uint8_t		engine;		//enum VoiceEngine
 	float		decay[2];	//slot 6 only: amp decay of track 6 [0] and track 7 [1]

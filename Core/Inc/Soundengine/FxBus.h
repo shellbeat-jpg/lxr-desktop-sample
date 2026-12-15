@@ -34,6 +34,8 @@ enum FxTypeEnum
 	FX_DELAY,
 #if USE_REVERB
 	FX_REVERB
+#else
+	FX_RINGS,	//PROTOTYPE: Rings resonator, slot A only (RingsFx.h)
 #endif
 };
 
