@@ -429,6 +429,9 @@ enum ParamEnums
 	PAR_FXB_PRS,
 	PAR_STEP_ACCENT,	//MOD: accent of the selected step (menu only, stored in the step)
 	PAR_REC,			//MOD: PAR_OCT_RND (was the WAV recorder mode, now PAR_REC_LEN)
+	PAR_RNG_MDL,		//MOD: Rings effect: model, frequency, strum source (menu only, kit data KIT_RNG_OFFSET)
+	PAR_RNG_FRQ,
+	PAR_RNG_STR,
 
 	
 	//#########################################
@@ -523,9 +526,6 @@ enum ParamEnums
 	PAR_RANDOM,		//MOD: strength of the voice randomization, 1..127 (0 = older settings: 32)
 	PAR_REC_LEN,	//MOD: WAV recorder: length 0 x1, 1 x2, 2 x4, 3 until stop (Recorder.h)
 	PAR_REC_START,	//MOD: WAV recorder: start 0 with PLAY, 1 at the next pattern start
-	PAR_RNG_MDL,	//PROTOTYPE: Rings in FX slot A: model, frequency, strum source (menu only, kit data KIT_RNG_OFFSET)
-	PAR_RNG_FRQ,
-	PAR_RNG_STR,
 
 	NUM_PARAMS	
 };

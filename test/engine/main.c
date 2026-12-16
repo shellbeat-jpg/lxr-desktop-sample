@@ -196,6 +196,16 @@ void frontPanel_sendData(uint8_t status, uint8_t data1, uint8_t data2)
 
 static int16_t engOut[OUTPUT_DMA_SIZE * 2], engOut2[OUTPUT_DMA_SIZE * 2];
 
+//the main loop's share of the audio (Rings set up / buffers cleared, FxBus_tick);
+//weak: older trees don't have it
+extern void FxBus_tick(void) __attribute__((weak));
+static void renderBlock(int16_t* output, int16_t* output2)
+{
+	if(FxBus_tick)
+		FxBus_tick();
+	mixer_calcNextSampleBlock(output, output2);
+}
+
 static int slotHasNan(void)
 {
 	for(int s = 0; s < NUM_VOICE_SLOTS; s++)
@@ -213,7 +223,7 @@ static int renderSound(int maxBlocks, int* peak, int* nan)
 	*peak = 0;
 	for(int b = 0; b < maxBlocks; b++)
 	{
-		mixer_calcNextSampleBlock(engOut, engOut2);
+		renderBlock(engOut, engOut2);
 		for(int i = 0; i < OUTPUT_DMA_SIZE * 2; i++)
 		{
 			const int a = abs(engOut[i]) > abs(engOut2[i]) ? abs(engOut[i]) : abs(engOut2[i]);
@@ -584,7 +594,7 @@ static int renderKitFile(const char* file, const char* dir)
 		sendTarget(FRONT_CC_VELO_TARGET, v, vt < numTargets ? (uint8_t)modTargets[vt].param : 0);
 		sendTarget(FRONT_CC_LFO_TARGET, v, lt < numTargets ? (uint8_t)modTargets[lt].param : 0);
 	}
-	for(int k = 0; k < 50; k++) mixer_calcNextSampleBlock(engOut, engOut2);
+	for(int k = 0; k < 50; k++) renderBlock(engOut, engOut2);
 	printf("after load: %s\n", slotHasNan() ? "NaN" : "ok");
 	static int nanBlocks[NUM_VOICE_SLOTS];
 	const int blocks = (int)(1.5f * 44140.f / OUTPUT_DMA_SIZE);
@@ -605,7 +615,7 @@ static int renderKitFile(const char* file, const char* dir)
 		double e = 0;
 		for(int b = 0; b < blocks; b++)
 		{
-			mixer_calcNextSampleBlock(engOut, engOut2);
+			renderBlock(engOut, engOut2);
 			for(int i = 0; i < OUTPUT_DMA_SIZE * 2; i++)
 			{
 				int s = engOut[i] + engOut2[i];
@@ -645,7 +655,7 @@ static int renderKitFile(const char* file, const char* dir)
 		}
 		printf("track %d: peak %5d  rms %7.1f  sound %4d ms%s\n", track + 1, peak, sqrt(e / (blocks * OUTPUT_DMA_SIZE * 2.0)),
 			(last + 1) * OUTPUT_DMA_SIZE * 1000 / 44140, nan ? "  NaN!" : "");
-		for(int k = 0; k < 200; k++) mixer_calcNextSampleBlock(engOut, engOut2);	//let FX tails pass
+		for(int k = 0; k < 200; k++) renderBlock(engOut, engOut2);	//let FX tails pass
 	}
 	printf("blocks with a filter state NaN/inf/>100 per slot:");
 	for(int sl = 0; sl < NUM_VOICE_SLOTS; sl++) printf(" %d", nanBlocks[sl]);
@@ -708,7 +718,7 @@ int main(int argc, char** argv)
 			sendParam(PAR_MOD_EG1, 126);
 			sendParam(PAR_FM_FREQ1, 72);
 			sendParam(PAR_VELOD1, 120);
-			for(int k = 0; k < 4; k++) { int16_t d[OUTPUT_DMA_SIZE*2]; mixer_calcNextSampleBlock(d, engOut2); }
+			for(int k = 0; k < 4; k++) { int16_t d[OUTPUT_DMA_SIZE*2]; renderBlock(d, engOut2); }
 			int16_t buf[400 * OUTPUT_DMA_SIZE * 2];
 			for(int amt = 0; amt <= 127; amt += 127)
 			{
@@ -717,7 +727,7 @@ int main(int argc, char** argv)
 				double e = 0, d = 0;
 				for(int b = 0; b < 400; b++)
 				{
-					mixer_calcNextSampleBlock(engOut, engOut2);
+					renderBlock(engOut, engOut2);
 					for(int i = 0; i < OUTPUT_DMA_SIZE * 2; i++)
 					{
 						const int k = b * OUTPUT_DMA_SIZE * 2 + i;
@@ -729,7 +739,7 @@ int main(int argc, char** argv)
 				}
 				{ int pk=0; for(int k=0;k<400*OUTPUT_DMA_SIZE*2;k++) if(abs(buf[k])>pk) pk=abs(buf[k]); printf("mode %s amount %d: peak %d\n", mm ? "MIX" : "FM", amt, pk); }
 				if(amt) printf("mode %s: FM amount 127 vs 0: relative difference %.3f\n", mm ? "MIX" : "FM", e > 0 ? sqrt(d / e) : -1.0);
-				for(int b = 0; b < 200; b++) mixer_calcNextSampleBlock(engOut, engOut2);
+				for(int b = 0; b < 200; b++) renderBlock(engOut, engOut2);
 			}
 			(void)a; break;
 		}
@@ -779,7 +789,7 @@ int main(int argc, char** argv)
 				sendParam(par, randomValue(par));
 			}
 
-			mixer_calcNextSampleBlock(output, output2);
+			renderBlock(output, output2);
 			fwrite(output, sizeof(output), 1, out);
 			fwrite(output2, sizeof(output2), 1, out);
 			for(unsigned i = 0; i < sizeof(output) / 2; i++)

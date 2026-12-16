@@ -117,7 +117,7 @@ add_library(lxr_dsp OBJECT
     Src/Soundengine/DSPAudio/FX/VerbTools/VerbModDelay.c
 )
 
-# PROTOTYPE: Rings (Mutable Instruments, MIT) as an effect of FX slot A
+# MOD: Rings (Mutable Instruments, MIT) as an effect of FX slot A
 set(LXR_RINGS_DIR Src/Soundengine/DSPAudio/FX/rings)
 add_library(lxr_rings OBJECT
     Src/Soundengine/DSPAudio/FX/RingsFx.cc

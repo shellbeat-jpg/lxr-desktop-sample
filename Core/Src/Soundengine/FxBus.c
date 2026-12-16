@@ -28,29 +28,36 @@
 #include "Preset/KitEngines.h"
 #include <string.h>
 #include "Soundengine/DSPAudio/FX/FxRamBuffer.h"
-#include "Soundengine/DSPAudio/FX/RingsFx.h"	//PROTOTYPE
+#include "Soundengine/DSPAudio/FX/RingsFx.h"	//MOD
 #include "Soundengine/DSPAudio/RingsVoice.h"
 
 INDTCMZ FxBus fxBus;
 FxBus fxBusB;				//MOD: second slot
 uint8_t fxBus_mode = FXBUS_MODE_A_B;
 static uint16_t fxBus_syncBpm = 0;
-static uint8_t fxBus_ringsReady = 0;	//PROTOTYPE: Rings set up in FX_BUFFER
+//MOD: Rings and the delay of slot A share FX_BUFFER. Setting Rings up and
+//clearing the buffer for the delay take too long for one audio block: the main
+//loop does it (FxBus_tick), the audio passes the slot through meanwhile.
+enum { RINGS_BUF_CLEAN, RINGS_BUF_READY, RINGS_BUF_DIRTY };
+static volatile uint8_t fxBus_ringsBuf = RINGS_BUF_CLEAN;
 
-//PROTOTYPE: Rings and the delay of slot A share FX_BUFFER: set up Rings when it
-//is selected, clear the buffer for the delay when it is left
-static void FxBus_checkRings(void)
+void FxBus_tick(void)
 {
 #if !USE_REVERB
 	const uint8_t want = fxBus.fxType == FX_RINGS;
-	if(want && !fxBus_ringsReady)
-		fxBus_ringsReady = RingsFx_init(FX_BUFFER, sizeof(FX_BUFFER));
-	else if(!want && fxBus_ringsReady)
+	if(want && fxBus_ringsBuf != RINGS_BUF_READY)
 	{
+		fxBus_ringsBuf = RINGS_BUF_DIRTY;	//no delay while Rings is set up
+		fxBus_ringsBuf = RingsFx_init(FX_BUFFER, sizeof(FX_BUFFER)) ? RINGS_BUF_READY : RINGS_BUF_DIRTY;
+	}
+	else if(!want && fxBus_ringsBuf != RINGS_BUF_CLEAN)
+	{
+		fxBus_ringsBuf = RINGS_BUF_DIRTY;	//the audio no longer runs Rings, nor the delay yet
 		memset(FX_BUFFER, 0, sizeof(FX_BUFFER));
-		fxBus_ringsReady = 0;
+		fxBus_ringsBuf = RINGS_BUF_CLEAN;
 	}
 #endif
+	RingsV_tick();	//the rings engine in slot B's buffer
 }
 
 //tempo sync of the delay: length in quarter notes (index 0 = off)
@@ -106,8 +113,15 @@ static uint8_t FxBus_outputs(const uint8_t routing, int32_t* outL,int32_t* outR,
 static void FxBus_processSlot(FxBus* b, int16_t *fxBuffer, int32_t* out, int32_t* out2, uint32_t size, uint8_t channels)
 {
 	uint8_t type = b->fxType;
-	if(b == &fxBusB && type == FX_DELAY && ringsVoice_owner != RINGS_VOICE_NONE)
-		type = FX_OFF;	//PROTOTYPE: the rings engine has slot B's delay buffer
+	//MOD: the buffers of the delays are in use by Rings, or not yet cleared after it
+	if(b == &fxBusB && type == FX_DELAY && !RingsV_bufferFree())
+		type = FX_OFF;
+	if(b == &fxBus && type == FX_DELAY && fxBus_ringsBuf != RINGS_BUF_CLEAN)
+		type = FX_OFF;
+#if !USE_REVERB
+	if(type == FX_RINGS && (b != &fxBus || fxBus_ringsBuf != RINGS_BUF_READY))
+		type = FX_OFF;
+#endif
 	switch(type)
 	{
 	default:
@@ -155,9 +169,8 @@ static void FxBus_processSlot(FxBus* b, int16_t *fxBuffer, int32_t* out, int32_t
 		Reverb_process(&b->reverb, fxBuffer, out, out2, size, channels, b->dryWet);
 		break;
 #else
-	case FX_RINGS:	//PROTOTYPE: slot A only, in its delay buffer
-		if(b == &fxBus && fxBus_ringsReady)
-			RingsFx_process(FX_BUFFER, fxBuffer, out, size, channels, b->dryWet, b->parameter, &kitEngines[KIT_RNG_OFFSET]);
+	case FX_RINGS:	//MOD: slot A only, in its delay buffer
+		RingsFx_process(FX_BUFFER, fxBuffer, out, size, channels, b->dryWet, b->parameter, &kitEngines[KIT_RNG_OFFSET]);
 		break;
 #endif
 	}
@@ -223,7 +236,6 @@ static void FxBus_applyInputGain(int16_t* buf, const float g, const uint32_t siz
 void FxBus_process(int16_t *fxBuffer, int16_t *fxBufferB, int32_t* outL,int32_t* outR,int32_t* outL2, int32_t* outR2, uint32_t size)
 {
 	FxBus_checkTempo();
-	FxBus_checkRings();	//PROTOTYPE
 	FxBus_applyInputGain(fxBuffer, fxBus_inputGain[0], size);	//MOD
 	FxBus_applyInputGain(fxBufferB, fxBus_inputGain[1], size);
 	int32_t *out, *out2;

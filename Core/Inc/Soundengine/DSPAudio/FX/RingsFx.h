@@ -1,7 +1,7 @@
 /*
  * RingsFx.h
  *
- * PROTOTYPE: the resonator of Mutable Instruments Rings (MIT, Emilie Gillet)
+ * MOD (XT): the resonator of Mutable Instruments Rings (MIT, Emilie Gillet)
  * as an effect of FX slot A. It lives in slot A's delay buffer (FX_BUFFER,
  * 64 KB DTCM), so slot A can run either the delay or Rings.
  *

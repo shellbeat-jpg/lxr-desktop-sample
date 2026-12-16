@@ -40,6 +40,8 @@
 
 #include "rings/resources.h"
 
+extern "C" const int16_t sine_table[];  // LXR: wavetable.c
+
 namespace rings {
 
 using namespace stmlib;
@@ -89,8 +91,10 @@ class FMVoice {
     phase += (static_cast<uint32_t>((fm + 4.0f) * 536870912.0f)) << 3;
     uint32_t integral = phase >> 20;
     float fractional = static_cast<float>(phase << 12) / 4294967296.0f;
-    float a = lut_sine[integral];
-    float b = lut_sine[integral + 1];
+    // LXR: the firmware's sine table (int16, a cosine starting at -1) instead
+    // of lut_sine (20 KB flash)
+    float a = sine_table[(integral + 1024) & 4095] * (1.0f / 32767.0f);
+    float b = sine_table[(integral + 1025) & 4095] * (1.0f / 32767.0f);
     return a + (b - a) * fractional;
   }
   

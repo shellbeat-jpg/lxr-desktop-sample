@@ -1,7 +1,7 @@
 /*
  * RingsVoiceCore.cc
  *
- * PROTOTYPE: Rings (Mutable Instruments, MIT, Emilie Gillet) as a voice engine
+ * MOD (XT): Rings (Mutable Instruments, MIT, Emilie Gillet) as a voice engine
  * (RingsVoice.h). Same configuration as the Rings effect (RingsFx.cc): one
  * voice (2 strings, modal 28 modes) at half the sample rate, no reverb. Its
  * state (28 KB) lives in FX slot B's delay buffer, so only one slot can run it.

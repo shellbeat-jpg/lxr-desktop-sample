@@ -17,3 +17,10 @@ gcc -O1 -w -I"$R/Core/Inc" -o modal_test "$R/tests/host/modal.c" -lm
 echo "== Modal-Engine"; ./modal_test
 gcc -O2 -w -I"$R/Core/Inc" -I"$R/tests/host" -o vox_test "$R/tests/host/vox.c" -lm
 echo "== Vox-Engine (Prototyp)"; ./vox_test
+RG="$R/Core/Src/Soundengine/DSPAudio/FX/rings"
+gcc -O2 -w -c "$R/tests/host/rings_sine.c" -o rings_sine.o
+g++ -O2 -w -DTEST -fno-exceptions -fno-rtti -I"$R/Core/Inc" -I"$RG" -o rings_test "$R/tests/host/rings.cc" rings_sine.o \
+    "$R/Core/Src/Soundengine/DSPAudio/FX/RingsFx.cc" "$R/Core/Src/Soundengine/DSPAudio/RingsVoiceCore.cc" \
+    "$RG/rings/dsp/fm_voice.cc" "$RG/rings/dsp/part.cc" "$RG/rings/dsp/resonator.cc" "$RG/rings/dsp/string.cc" \
+    "$RG/rings/resources.cc" "$RG/stmlib/dsp/units.cc" "$RG/stmlib/utils/random.cc" -lm
+echo "== Rings (Effekt und Engine)"; ./rings_test

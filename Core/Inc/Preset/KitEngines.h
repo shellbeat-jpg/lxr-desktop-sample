@@ -65,7 +65,7 @@ enum { LFOX_FRQ, LFOX_SYN, LFOX_AMT, LFOX_WAV, LFOX_RTG, LFOX_OFS, LFOX_VOI, LFO
 //MOD: choke groups B and C (bit n = track n; group A is PAR_CHOKE_GROUP), part "CHK"
 #define KIT_CHK_OFFSET			(KIT_OCT_OFFSET + KIT_OCT_SIZE)
 #define KIT_CHK_SIZE			2
-//PROTOTYPE: Rings in FX slot A: model, frequency, strum source (RingsFx.h), part "RNG"
+//MOD: Rings in FX slot A: model, frequency, strum source (RingsFx.h), part "RNG"
 #define KIT_RNG_OFFSET			(KIT_CHK_OFFSET + KIT_CHK_SIZE)
 #define KIT_RNG_SIZE			3
 #define KIT_DATA_SIZE			(3*NUM_VOICE_SLOTS + 1 + KIT_FX3_SIZE + KIT_T7_SIZE + KIT_LFOX_SIZE + 1 + KIT_OCT_SIZE + KIT_CHK_SIZE + KIT_RNG_SIZE)

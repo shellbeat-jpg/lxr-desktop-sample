@@ -17,7 +17,7 @@
 #include <math.h>
 #include "Soundengine/DSPAudio/random.h"	//MOD: random octave
 #include "Preset/SeqStep.h"
-#include "Soundengine/DSPAudio/FX/RingsFx.h"	//PROTOTYPE: Rings strum
+#include "Soundengine/DSPAudio/FX/RingsFx.h"	//MOD: Rings strum
 
 INDTCMZ VoiceSlot voiceSlots[NUM_VOICE_SLOTS];
 
@@ -53,7 +53,7 @@ uint8_t slot_stockEngine(const uint8_t slot)
 static void slot_initEngine(VoiceSlot* s, const uint8_t slot)
 {
 	if(s->engine != ENGINE_RINGS)
-		RingsV_release(slot);	//PROTOTYPE: give FX slot B's buffer back
+		RingsV_release(slot);	//MOD: give FX slot B's buffer back
 	switch(s->engine)
 	{
 	case ENGINE_SNARE:	Snare_init(&s->u.snare, slot);		break;
@@ -63,7 +63,7 @@ static void slot_initEngine(VoiceSlot* s, const uint8_t slot)
 	case ENGINE_FM2:	Fm2_init(&s->u.fm2, slot);			break;
 	case ENGINE_WAVE:	Wave_init(&s->u.wave, slot);		break;
 	case ENGINE_VOX:	Vox_init(&s->u.vox, slot);			break;
-	case ENGINE_RINGS:	RingsV_init(&s->u.rings, slot);		break;	//PROTOTYPE
+	case ENGINE_RINGS:	RingsV_init(&s->u.rings, slot);		break;	//MOD
 	default:			Drum_init(&s->u.drum, slot);		break;
 	}
 }
@@ -197,7 +197,7 @@ void slot_trigger(const uint8_t track, const uint8_t vel, const uint8_t noteIn)
 	slot_accentGain[slot] = slot_triggerAccent ? slot_accentAmount : 1.f;	//MOD: accent
 	const uint8_t note = slot_randomOctave(track, noteIn);	//MOD
 	if(vel)
-		RingsFx_trigger(track, note);	//PROTOTYPE: strum source of Rings in FX slot A
+		RingsFx_trigger(track, note);	//MOD: strum source of Rings in FX slot A
 
 	//MOD: track 7 can play its own waveform and pitch on the shared voice of slot 6
 	{
@@ -221,7 +221,7 @@ void slot_trigger(const uint8_t track, const uint8_t vel, const uint8_t noteIn)
 	case ENGINE_FM2:	Fm2_trigger(&s->u.fm2, vel, note);					break;
 	case ENGINE_WAVE:	Wave_trigger(&s->u.wave, vel, note);				break;
 	case ENGINE_VOX:	Vox_trigger(&s->u.vox, vel, note);					break;
-	case ENGINE_RINGS:	RingsV_trigger(&s->u.rings, vel, note);				break;	//PROTOTYPE
+	case ENGINE_RINGS:	RingsV_trigger(&s->u.rings, vel, note);				break;	//MOD
 	default:			Drum_trigger(&s->u.drum, vel, note);				break;
 	}
 	lfo_extraRetrigger(slot, second);	//MOD: 2nd LFOs, track 7 LFO
@@ -371,7 +371,7 @@ uint8_t slot_setRoleParameter(const uint16_t par, const uint8_t itg, const float
 			case ENGINE_VOX:
 				Vox_setRole(&s->u.vox, role, itg, flt, isFloatModulator);
 				break;
-			case ENGINE_RINGS:	//PROTOTYPE
+			case ENGINE_RINGS:	//MOD
 				RingsV_setRole(&s->u.rings, role, itg, flt, isFloatModulator);
 				break;
 			case ENGINE_HIHAT:

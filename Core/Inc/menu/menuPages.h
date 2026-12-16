@@ -509,7 +509,7 @@ const Page menuPages[NUM_PAGES][NUM_SUB_PAGES] =
 			TEXT_FXA_TYPE,	TEXT_FX_ROUTING,	TEXT_FX_DRY_WET,	TEXT_FX_TYPE, 	 	TEXT_FX_TIME,  			TEXT_FX_RANGE,		TEXT_FX_TONE,	TEXT_FX_FEEDBACK,
 			PAR_FX_TYPE,	PAR_FX_ROUTING,		PAR_FX_DRY_WET,		PAR_FX_DELAY_TYPE,	PAR_FX_P1,				PAR_FX_P2,			PAR_FX_P3,		PAR_FX_P4
 		},
-			//PROTOTYPE: Rings (was the unused reverb): frequency, structure, brightness, damping, position
+			//MOD: Rings (was the unused reverb): frequency, structure, brightness, damping, position
 		{
 			TEXT_FXA_TYPE,	TEXT_FX_ROUTING,	TEXT_FX_DRY_WET,	TEXT_RNG_FRQ, 		TEXT_RNG_STC,  	TEXT_RNG_BRT,	TEXT_RNG_DMP,	TEXT_RNG_POS,
 			PAR_FX_TYPE,	PAR_FX_ROUTING,		PAR_FX_DRY_WET,		PAR_RNG_FRQ,		PAR_FX_P1,		PAR_FX_P2,		PAR_FX_P3,		PAR_FX_P4
@@ -517,7 +517,7 @@ const Page menuPages[NUM_PAGES][NUM_SUB_PAGES] =
 		{	//MOD: FX_SETUP_SUBPAGE: delay sync of slot A, order of the slots
 			TEXT_FXA_SYNC,	TEXT_FX_MODE,	TEXT_FX_PRESET,	TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,
 			PAR_FXA_SYNC,	PAR_FX_MODE,	PAR_FXA_PRS,	PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE
-		},{	//PROTOTYPE: FX_SETUP_SUBPAGE while Rings is selected (menu_getPage): model, strum source, order, presets
+		},{	//MOD: FX_SETUP_SUBPAGE while Rings is selected (menu_getPage): model, strum source, order, presets
 			TEXT_RNG_MDL,	TEXT_RNG_STM,	TEXT_FX_MODE,	TEXT_FX_PRESET,	TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,TEXT_EMPTY,
 			PAR_RNG_MDL,	PAR_RNG_STR,	PAR_FX_MODE,	PAR_FXA_PRS,	PAR_NONE,PAR_NONE,PAR_NONE,PAR_NONE
 		}

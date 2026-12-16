@@ -40,7 +40,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Same optimisation as the original STM32CubeIDE configurations: the audio
 # engine has to run at -O3 to keep up in real time, even in Debug builds.
 set(CMAKE_C_FLAGS_DEBUG     "-O3 -g3")
-set(CMAKE_CXX_FLAGS_DEBUG   "-O2 -g3")	# PROTOTYPE: Rings (C++)
+set(CMAKE_CXX_FLAGS_DEBUG   "-O2 -g3")	# MOD: Rings (C++)
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g0")
 set(CMAKE_C_FLAGS_RELEASE   "-O3 -g0")
 set(CMAKE_ASM_FLAGS_DEBUG   "-g3")
@@ -95,7 +95,7 @@ add_subdirectory(Middlewares)
 add_subdirectory(Core)
 
 add_executable(${PROJECT_NAME})
-set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE C)	# PROTOTYPE: no C++ runtime (Rings needs none)
+set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE C)	# MOD: no C++ runtime (Rings needs none)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     # Object libraries only contribute their objects to direct dependents,
     # so every one of them is listed here.

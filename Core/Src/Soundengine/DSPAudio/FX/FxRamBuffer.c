@@ -15,6 +15,6 @@
 
 #include "Soundengine/DSPAudio/FX/FxRamBuffer.h"
 
-INDTCMZ __fp16 FX_BUFFER[FX_BUFFER_SIZE+1] __attribute__((aligned(8)));	//PROTOTYPE: also holds Rings (RingsFx.h)
+INDTCMZ __fp16 FX_BUFFER[FX_BUFFER_SIZE+1] __attribute__((aligned(8)));	//MOD: also holds Rings (RingsFx.h)
 __fp16 FX_BUFFER_B[FX_BUFFER_SIZE+1] __attribute__((aligned(8)));	//MOD
 

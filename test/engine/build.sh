@@ -19,6 +19,16 @@ for f in $SRCS; do
 	o="$OUT/obj/$(basename "$f" .c).o"
 	gcc -c $CFLAGS $INC "$f" -o "$o" 2>"$o.err" || { echo "FAIL $f"; head -8 "$o.err"; fail=1; }
 done
+# Rings (C++, when the tree has it): the effect and the engine
+RINGS="$ROOT/Core/Src/Soundengine/DSPAudio/FX/rings"
+if [ -d "$RINGS" ]; then
+	for f in "$ROOT"/Core/Src/Soundengine/DSPAudio/FX/RingsFx.cc "$ROOT"/Core/Src/Soundengine/DSPAudio/RingsVoiceCore.cc \
+			"$RINGS"/rings/dsp/fm_voice.cc "$RINGS"/rings/dsp/part.cc "$RINGS"/rings/dsp/resonator.cc "$RINGS"/rings/dsp/string.cc \
+			"$RINGS"/rings/resources.cc "$RINGS"/stmlib/dsp/units.cc "$RINGS"/stmlib/utils/random.cc; do
+		o="$OUT/obj/rings_$(basename "$f" .cc).o"
+		g++ -c ${ENGINE_CFLAGS:--O1 -g -fno-fast-math -ffp-contract=off} -DTEST -fno-exceptions -fno-rtti -w -I"$ROOT/Core/Inc" -I"$RINGS" "$f" -o "$o" 2>"$o.err" || { echo "FAIL $f"; head -8 "$o.err"; fail=1; }
+	done
+fi
 [ $fail = 0 ] || exit 1
 python3 "$HERE/gen_ranges.py" "$ROOT" "$OUT/ranges_gen.c"
 for f in "$HERE"/*.c "$OUT/ranges_gen.c"; do

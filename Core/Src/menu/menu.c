@@ -35,7 +35,7 @@
 #include <math.h>
 #include "SampleRom/sampleFlash.h"
 #include "Soundengine/DSPAudio/FX/MasterBus.h"	//MOD: FX3
-#include "Soundengine/DSPAudio/FX/RingsFx.h"	//PROTOTYPE: Rings
+#include "Soundengine/DSPAudio/FX/RingsFx.h"	//MOD: Rings
 #include "Preset/voiceMorph.h"
 #include "buttonHandler.h"
 #include <ctype.h>
@@ -360,14 +360,14 @@ const Name valueNames[NUM_NAMES] =
 		{SHORT_VOX_VOW, CAT_VOICE, LONG_VOX_VOW},/*TEXT_VOX_VOW*/
 		{SHORT_VOX_TNS, CAT_VOICE, LONG_VOX_TNS},/*TEXT_VOX_TNS*/
 		{SHORT_VOX_CHD, CAT_VOICE, LONG_VOX_CHD},/*TEXT_VOX_CHD*/
-		{SHORT_MDL_MODEL, CAT_FX, LONG_MDL_MODEL},/*TEXT_RNG_MDL*/	//PROTOTYPE: Rings
+		{SHORT_MDL_MODEL, CAT_FX, LONG_MDL_MODEL},/*TEXT_RNG_MDL*/	//MOD: Rings
 		{SHORT_FREQ, CAT_FX, LONG_FREQ},/*TEXT_RNG_FRQ*/
 		{SHORT_RNG_STM, CAT_FX, LONG_RNG_STM},/*TEXT_RNG_STM*/
 		{SHORT_RNG_STC, CAT_FX, LONG_RNG_STC},/*TEXT_RNG_STC*/
 		{SHORT_RNG_BRT, CAT_FX, LONG_RNG_BRT},/*TEXT_RNG_BRT*/
 		{SHORT_MDL_DAMP, CAT_FX, LONG_MDL_DAMP},/*TEXT_RNG_DMP*/
 		{SHORT_RNG_POS, CAT_FX, LONG_RNG_POS},/*TEXT_RNG_POS*/
-		{SHORT_MDL_MODEL, CAT_VOICE, LONG_MDL_MODEL},/*TEXT_RNE_MDL*/	//PROTOTYPE: rings engine
+		{SHORT_MDL_MODEL, CAT_VOICE, LONG_MDL_MODEL},/*TEXT_RNE_MDL*/	//MOD: rings engine
 		{SHORT_RNG_STC, CAT_VOICE, LONG_RNG_STC},/*TEXT_RNE_STC*/
 		{SHORT_RNG_BRT, CAT_VOICE, LONG_RNG_BRT},/*TEXT_RNE_BRT*/
 		{SHORT_MDL_DAMP, CAT_VOICE, LONG_MDL_DAMP},/*TEXT_RNE_DMP*/
@@ -673,6 +673,7 @@ const enum Datatypes PROGMEM parameter_dtypes[NUM_PARAMS] = {
 		/*PAR_FXA_PRS, PAR_FXB_PRS*/	DTYPE_0B127, DTYPE_0B127,
 		/*PAR_STEP_ACCENT*/		DTYPE_ON_OFF,
 		/*PAR_OCT_RND*/			DTYPE_MENU | (MENU_OCT_RND<<8),	//MOD (was PAR_REC)
+		/*PAR_RNG_MDL..STR*/	DTYPE_0B127, DTYPE_0B127, DTYPE_0B127,	//MOD: Rings effect (kit data, menu_sendLevel)
 	    /*PAR_BPM*/ 			DTYPE_0B255,							//251 
 	    /*PAR_MIDI_CHAN_1*/ 	DTYPE_1B16,
 	    /*PAR_MIDI_CHAN_2*/ 	DTYPE_1B16,
@@ -709,7 +710,7 @@ const enum Datatypes PROGMEM parameter_dtypes[NUM_PARAMS] = {
 		/*PAR_FX_MODE*/			DTYPE_0B127,	//MOD: shown/edited as names (menu_fxChoice)
 		/*PAR_FXA_SYNC*/		DTYPE_0B127,
 		/*PAR_FXB_SYNC*/		DTYPE_0B127,
-		/*PAR_FXB_TYPE*/		DTYPE_MENU | (MENU_FX<<8),
+		/*PAR_FXB_TYPE*/		DTYPE_MENU | (MENU_FXB<<8),	//MOD: no Rings in slot B
 		/*PAR_FXB_ROUTING*/		DTYPE_MENU | (MENU_AUDIO_OUT_FX<<8),
 		/*PAR_FXB_DRY_WET*/		DTYPE_0B100,
 		/*PAR_FXB_DIST_TYPE*/	DTYPE_MENU | (MENU_DIST<<8),
@@ -729,7 +730,6 @@ const enum Datatypes PROGMEM parameter_dtypes[NUM_PARAMS] = {
 		/*PAR_RANDOM*/			DTYPE_0B127,
 		/*PAR_REC_LEN*/			DTYPE_0B127,
 		/*PAR_REC_START*/		DTYPE_ON_OFF,
-		/*PAR_RNG_MDL..STR*/	DTYPE_0B127, DTYPE_0B127, DTYPE_0B127,	//PROTOTYPE: Rings (kit data, menu_sendLevel)
 };
 _Static_assert(NUM_PARAMS - PAR_BEGINNING_OF_GLOBALS <= 64, "globals: 64 bytes in the settings file");
 //---------------------------------------------------------------
@@ -851,7 +851,7 @@ static const uint8_t menu_ownText[NUM_ENGINES-ENGINE_MODAL][NUM_SLOT_ROLES] =
 	{ TEXT_FM2_RATIO, 0, 0, 0, TEXT_FM2_INDEX, TEXT_FM2_IDEC, TEXT_FM2_FB },
 	{ TEXT_WT_SET, 0, 0, 0, TEXT_WT_POS, TEXT_WT_SWEEP, TEXT_WT_SCAN },
 	{ TEXT_VOX_SRC, TEXT_VOX_LEN, TEXT_VOX_NAS, TEXT_VOX_VEG, TEXT_VOX_VOW, TEXT_VOX_TNS, TEXT_VOX_CHD },
-	{ TEXT_RNE_MDL, TEXT_RNE_STC, TEXT_RNE_BRT, TEXT_RNE_DMP, TEXT_RNE_POS, TEXT_RNE_TRN, TEXT_RNE_EXC },	//PROTOTYPE: rings
+	{ TEXT_RNE_MDL, TEXT_RNE_STC, TEXT_RNE_BRT, TEXT_RNE_DMP, TEXT_RNE_POS, TEXT_RNE_TRN, TEXT_RNE_EXC },	//MOD: rings
 };
 static const uint16_t menu_ownDtype[NUM_ENGINES-ENGINE_MODAL][NUM_SLOT_ROLES] =
 {
@@ -859,7 +859,7 @@ static const uint16_t menu_ownDtype[NUM_ENGINES-ENGINE_MODAL][NUM_SLOT_ROLES] =
 	{ MENU_OWN_MENU(MENU_FM2_RATIO), 0, 0, 0, DTYPE_0B127, DTYPE_0B127, DTYPE_0B127 },
 	{ MENU_OWN_MENU(MENU_WAVE_SET), 0, 0, 0, DTYPE_0B127, DTYPE_0B127, MENU_OWN_MENU(MENU_WAVE_SCAN) },
 	{ MENU_OWN_MENU(MENU_VOX_SRC), DTYPE_0B127, DTYPE_0B127, DTYPE_PM63, DTYPE_0B127, DTYPE_0B127, MENU_OWN_MENU(MENU_VOX_CHD) },
-	{ MENU_OWN_MENU(MENU_RNE_MODEL), DTYPE_0B127, DTYPE_0B127, DTYPE_0B127, DTYPE_0B127, DTYPE_0B127, DTYPE_ON_OFF },	//PROTOTYPE
+	{ MENU_OWN_MENU(MENU_RNE_MODEL), DTYPE_0B127, DTYPE_0B127, DTYPE_0B127, DTYPE_0B127, DTYPE_0B127, DTYPE_ON_OFF },	//MOD
 };
 uint8_t menu_ownRoleText(const uint16_t par)
 {
@@ -1015,7 +1015,7 @@ const Page* menu_getPage(const uint8_t page, const uint8_t sub)
 	if(page <= VOICE7_PAGE && menu_voicePageBuilt[page])
 		return &menu_voicePages[page][sub];
 	if(page == FX_MODE_PAGE && sub == FX_SETUP_SUBPAGE && fxBus.fxType == FX_RINGS)
-		return &menuPages[page][FX_SETUP_SUBPAGE + 1];	//PROTOTYPE: Rings: its settings + order, presets
+		return &menuPages[page][FX_SETUP_SUBPAGE + 1];	//MOD: Rings: its settings + order, presets
 	return &menuPages[page][sub];
 }
 
@@ -1555,7 +1555,7 @@ static uint8_t* menu_sendLevel(const uint16_t p)
 		return &kitEngines[KIT_FX3_OFFSET + (p - PAR_FX3_SAT)];
 	if(p >= PAR_T7_WAVE && p <= PAR_T7_PAN)	//MOD: track 7
 		return &kitEngines[KIT_T7_OFFSET + (p - PAR_T7_WAVE)];
-	if(p >= PAR_RNG_MDL && p <= PAR_RNG_STR)	//PROTOTYPE: Rings
+	if(p >= PAR_RNG_MDL && p <= PAR_RNG_STR)	//MOD: Rings
 		return &kitEngines[KIT_RNG_OFFSET + (p - PAR_RNG_MDL)];
 	return 0;
 }
@@ -1616,7 +1616,7 @@ static uint8_t menu_fx3Text(const uint16_t p, const uint8_t v, char* out, const 
 		if(!semi) strcpy(out, isLong ? "as track 6" : "  0");
 		return 1;
 	}
-	if(p == PAR_RNG_MDL)	//PROTOTYPE: Rings model
+	if(p == PAR_RNG_MDL)	//MOD: Rings model
 	{
 		static const char* const s[RNG_NUM_MODELS] = { "mod", "sym", "str", "fm ", "chd" };
 		static const char* const l[RNG_NUM_MODELS] = { "modal", "sympathetic", "string", "FM voice", "sympath. chord" };
@@ -1624,13 +1624,13 @@ static uint8_t menu_fx3Text(const uint16_t p, const uint8_t v, char* out, const 
 		strcpy(out, isLong ? l[m] : s[m]);
 		return 1;
 	}
-	if(p == PAR_RNG_FRQ)	//PROTOTYPE: Rings tonic, note name (60 = C4)
+	if(p == PAR_RNG_FRQ)	//MOD: Rings tonic, note name (60 = C4)
 	{
 		static const char n[12][3] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 		snprintf(out, 12, isLong ? "%s%d" : "%s%d", n[v % 12], (int)(v / 12) - 1);
 		return 1;
 	}
-	if(p == PAR_RNG_STR)	//PROTOTYPE: Rings strum source
+	if(p == PAR_RNG_STR)	//MOD: Rings strum source
 	{
 		if(v == RNG_STR_AUTO)		strcpy(out, isLong ? "auto (onsets)" : "aut");
 		else if(v >= RNG_STR_OFF)	strcpy(out, "off");
@@ -2915,7 +2915,7 @@ void menu_repaintGeneric()
 				//MOD: wavetable SET: its file, or that it is missing
 			}
 			else if((parNr >= PAR_T7_WAVE && parNr <= PAR_T7_PAN) || menu_isFxPreset(parNr) || parNr == PAR_REC_LEN || parNr == PAR_REC_START
-					|| (parNr >= PAR_RNG_MDL && parNr <= PAR_RNG_STR))	//PROTOTYPE: Rings
+					|| (parNr >= PAR_RNG_MDL && parNr <= PAR_RNG_STR))	//MOD: Rings
 			{
 				//MOD: track 7, right aligned
 				char t[17];
@@ -4180,7 +4180,7 @@ static uint8_t getMaxEntriesForMenu(uint8_t menuId)
 		return voxSrcNames[0][0];
 	case MENU_VOX_CHD:
 		return voxChdNames[0][0];
-	case MENU_RNE_MODEL:	//PROTOTYPE
+	case MENU_RNE_MODEL:	//MOD
 		return rneModelNames[0][0];
 	case MENU_OCT_RND:
 		return octRndNames[0][0];
@@ -4189,6 +4189,8 @@ static uint8_t getMaxEntriesForMenu(uint8_t menuId)
 
 	case MENU_FX:
 		return fxNames[0][0];
+	case MENU_FXB:	//MOD
+		return fxNamesB[0][0];
 
 	case MENU_DIST:
 		return distNames[0][0];
@@ -4316,7 +4318,7 @@ static void getMenuItemNameForValue(const uint8_t menuId, const uint8_t curParmV
 	case MENU_VOX_CHD:
 		p = MENU_ITEM(voxChdNames);
 		break;
-	case MENU_RNE_MODEL:	//PROTOTYPE
+	case MENU_RNE_MODEL:	//MOD
 		p = MENU_ITEM(rneModelNames);
 		break;
 	case MENU_OCT_RND:
@@ -4328,6 +4330,9 @@ static void getMenuItemNameForValue(const uint8_t menuId, const uint8_t curParmV
 
 	case MENU_FX:
 		p = MENU_ITEM(fxNames);
+		break;
+	case MENU_FXB:	//MOD
+		p = MENU_ITEM(fxNamesB);
 		break;
 
 	case MENU_DIST:
@@ -4739,7 +4744,7 @@ static void menu_encoderChangeParameter(int8_t inc)
 				: menu_isFxPreset(paramNr) ? (menu_fxUserRead(), menu_fxPresetCount() - 1)
 				: paramNr == PAR_REC_LEN ? REC_LEN_NUM - 1
 				: paramNr == PAR_REC_START ? 1
-				: paramNr == PAR_RNG_MDL ? RNG_NUM_MODELS - 1	//PROTOTYPE: Rings
+				: paramNr == PAR_RNG_MDL ? RNG_NUM_MODELS - 1	//MOD: Rings
 				: paramNr == PAR_RNG_FRQ ? RNG_FRQ_MAX
 				: paramNr == PAR_RNG_STR ? RNG_STR_MAX : 127;	//MOD
 		const int16_t min = paramNr == PAR_RNG_FRQ ? RNG_FRQ_MIN : 0;

@@ -1,7 +1,7 @@
 /*
  * RingsVoiceCore.h
  *
- * PROTOTYPE: the Rings resonator (Mutable Instruments, MIT) for the voice
+ * MOD (XT): the Rings resonator (Mutable Instruments, MIT) for the voice
  * engine RingsVoice (C interface to RingsVoiceCore.cc).
  *
  * SPDX-License-Identifier: GPL-3.0-only

@@ -21,7 +21,7 @@
 #include "Soundengine/DSPAudio/FX/MasterBus.h"	//MOD: FX3 setting order
 #include "menu/CcNr2Text.h"	//MOD: getNumModTargets
 #include "Soundengine/FxBus.h"	//MOD: FXBUS_NUM_MODES
-#include "Soundengine/DSPAudio/FX/RingsFx.h"	//PROTOTYPE
+#include "Soundengine/DSPAudio/FX/RingsFx.h"	//MOD
 
 uint8_t kitEngines[KIT_DATA_SIZE] = { ENGINE_DRUM, ENGINE_DRUM, ENGINE_DRUM, ENGINE_SNARE, ENGINE_CYMBAL, ENGINE_HIHAT,
 		KIT_SEND_DEFAULT, KIT_SEND_DEFAULT, KIT_SEND_DEFAULT, KIT_SEND_DEFAULT, KIT_SEND_DEFAULT, KIT_SEND_DEFAULT, 0,
@@ -62,7 +62,7 @@ void kitEngines_setStock(uint8_t* engines)
 	engines[KIT_OSX_OFFSET] = 0;	//MOD: all voices follow the global sample rate
 	memset(&engines[KIT_OCT_OFFSET], OCT_RND_OFF, KIT_OCT_SIZE);	//MOD: no random octave
 	memset(&engines[KIT_CHK_OFFSET], 0, KIT_CHK_SIZE);	//MOD: no choke groups B, C
-	engines[KIT_RNG_OFFSET + RNG_MDL] = 1;	//PROTOTYPE: Rings: sympathetic strings, C2, no strum
+	engines[KIT_RNG_OFFSET + RNG_MDL] = 1;	//MOD: Rings: sympathetic strings, C2, no strum
 	engines[KIT_RNG_OFFSET + RNG_FRQ] = 36;
 	engines[KIT_RNG_OFFSET + RNG_STR] = RNG_STR_OFF;
 }
@@ -108,7 +108,7 @@ uint8_t kitEngines_encode(const uint8_t* engines, uint8_t* block)
 	o[0] = 'C'; o[1] = 'H'; o[2] = 'K'; o[3] = KIT_CHK_SIZE;	//MOD: choke groups B, C
 	o[4] = engines[KIT_CHK_OFFSET]; o[5] = engines[KIT_CHK_OFFSET+1];
 	o += 4 + KIT_CHK_SIZE;
-	o[0] = 'R'; o[1] = 'N'; o[2] = 'G'; o[3] = KIT_RNG_SIZE;	//PROTOTYPE: Rings
+	o[0] = 'R'; o[1] = 'N'; o[2] = 'G'; o[3] = KIT_RNG_SIZE;	//MOD: Rings
 	memcpy(&o[4], &engines[KIT_RNG_OFFSET], KIT_RNG_SIZE);
 	return KIT_DATA_BLOCK_SIZE;
 }
@@ -159,7 +159,7 @@ void kitEngines_decode(const uint8_t* block, const uint16_t size, uint8_t* engin
 			for(uint8_t k=0;k<KIT_CHK_SIZE && k<n;k++)
 				engines[KIT_CHK_OFFSET + k] = t[4+k] & 0x7Fu;
 		}
-		else if(t[0] == 'R' && t[1] == 'N' && t[2] == 'G' && n >= KIT_RNG_SIZE)	//PROTOTYPE: Rings
+		else if(t[0] == 'R' && t[1] == 'N' && t[2] == 'G' && n >= KIT_RNG_SIZE)	//MOD: Rings
 		{
 			if(t[4+RNG_MDL] < RNG_NUM_MODELS)	engines[KIT_RNG_OFFSET + RNG_MDL] = t[4+RNG_MDL];
 			if(t[4+RNG_FRQ] >= RNG_FRQ_MIN && t[4+RNG_FRQ] <= RNG_FRQ_MAX)	engines[KIT_RNG_OFFSET + RNG_FRQ] = t[4+RNG_FRQ];
@@ -527,7 +527,7 @@ static void kitEngines_reset(const uint8_t slot, const uint8_t engine)
 			{ 2, 255, 255, 255, 50, 40, 0 },	//FM2: ratio 1, index, index decay, no feedback
 			{ 0, 255, 255, 255, 0, 60, 0 },		//wavetable: basic set, sweep
 			{ 0, 64, 0, 63, 54, 64, 0 },		//vox: vocal folds, adult tract, no vowel EG, "a", no chord
-			{ 0, 64, 64, 64, 50, 0, 1 },		//PROTOTYPE: rings: modal, own exciter, no transient
+			{ 0, 64, 64, 64, 50, 0, 1 },		//MOD: rings: modal, own exciter, no transient
 		};
 		for(uint8_t role=0;role<NUM_SLOT_ROLES;role++)
 			if(ownInit[engine-ENGINE_MODAL][role] != 255)

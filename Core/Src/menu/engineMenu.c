@@ -36,10 +36,21 @@ void engineMenu_open(void)
 	led_setBlinkLed(LED_STEP8, 1);	//the KIT button blinks while the menu is open
 }
 //---------------------------------------------------
+//MOD: the voice that already has the rings engine (only one can), 0 = none
+static uint8_t engineMenu_ringsVoice(void)
+{
+	for(uint8_t s = 0; s < NUM_VOICE_SLOTS; s++)
+		if(s != engineMenu_slot && kitEngines[s] == ENGINE_RINGS)
+			return s + 1;
+	return 0;
+}
+//---------------------------------------------------
 void engineMenu_apply(void)
 {
 	if(!engineMenu_shown)
 		return;
+	if(engineMenu_choice == ENGINE_RINGS && engineMenu_ringsVoice())
+		return;	//MOD: rings is taken: the menu shows which voice has it
 	kitEngines_assign(engineMenu_slot, engineMenu_choice);
 	menu_repaintAll();
 }
@@ -61,6 +72,13 @@ void engineMenu_repaint(char lines[2][17])
 		snprintf(lines[0], 17, "voice 6+7 engine");
 	else
 		snprintf(lines[0], 17, "voice %u engine", engineMenu_slot+1);
+	//MOD: rings runs on one voice only
+	const uint8_t taken = engineMenu_choice == ENGINE_RINGS ? engineMenu_ringsVoice() : 0;
+	if(taken)
+	{
+		snprintf(lines[1], 17, "[rings] on v%u", (unsigned)taken);
+		return;
+	}
 	//"?" while the choice differs from the current engine
 	snprintf(lines[1], 17, "[%s]%s", engineMenu_names[engineMenu_choice],
 			engineMenu_choice == kitEngines[engineMenu_slot] ? "" : "?");

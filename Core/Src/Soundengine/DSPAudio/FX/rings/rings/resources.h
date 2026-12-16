@@ -48,7 +48,7 @@ extern const uint32_t* lookup_table_uint32_table[];
 
 extern const float* lookup_table_table[];
 
-extern const float lut_sine[];
+// LXR: lut_sine removed (fm_voice.h)
 extern const float lut_4_decades[];
 extern const float lut_svf_shift[];
 extern const float lut_stiffness[];

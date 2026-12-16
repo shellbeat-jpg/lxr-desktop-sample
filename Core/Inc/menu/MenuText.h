@@ -52,7 +52,8 @@
 #define MENU_STEP_OCT		33	//MOD: of a step
 #define MENU_VOX_SRC		34	//MOD: vox engine
 #define MENU_VOX_CHD		35	//MOD: vox engine: chord
-#define MENU_RNE_MODEL		36	//PROTOTYPE: rings engine: model
+#define MENU_RNE_MODEL		36	//MOD: rings engine: model
+#define MENU_FXB			37	//MOD: FX types of slot B (no Rings)
 
 //-----------------------------------------------------------------
 // Shared texts. Reduce mem usage by pooling common text
@@ -153,8 +154,18 @@ const char fxNames[][4] =
 	{"rng"},
 	{"cmp"},
 	{"del"},
-	{"rgs"},	//PROTOTYPE: Rings (slot A only)
+	{"rgs"},	//MOD: Rings (slot A only, fxNamesB)
 	//{"rev"}
+};
+//MOD: FX slot B: without Rings (its buffer belongs to the rings engine)
+const char fxNamesB[][4] =
+{
+	{5},		//number of entries
+	{"off"},
+	{"drv"},
+	{"rng"},
+	{"cmp"},
+	{"del"},
 };
 //-----------------------------------------------------------------
 const char distNames[][4] =
@@ -452,7 +463,7 @@ const char voxSrcNames[][4] =
 		{"syr"},	// syrinx (bird)
 };
 //MOD: vox engine: chord / unison of the sources
-//PROTOTYPE: rings engine: models (RingsVoiceCore.h)
+//MOD: rings engine: models (RingsVoiceCore.h)
 const char rneModelNames[][4] =
 {
 		{5},
@@ -672,11 +683,11 @@ const char shortNames[][4]  =
 	{"vow"},
 	{"tns"},
 	{"chd"},
-	{"str"},	//PROTOTYPE: Rings
+	{"str"},	//MOD: Rings
 	{"brt"},
 	{"pos"},
 	{"stm"},
-	{"trn"},	//PROTOTYPE: rings engine
+	{"trn"},	//MOD: rings engine
 
 };
 //-----------------------------------------------------------------
@@ -881,11 +892,11 @@ const char longNames[][16] =
 	{"Vowel"},
 	{"Tension"},
 	{"Chord"},
-	{"Structure"},	//PROTOTYPE: Rings
+	{"Structure"},	//MOD: Rings
 	{"Brightness"},
 	{"Position"},
 	{"Strum"},
-	{"Transient"},	//PROTOTYPE: rings engine
+	{"Transient"},	//MOD: rings engine
 };
 
 

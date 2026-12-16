@@ -1,11 +1,12 @@
 /*
  * RingsVoice.c
  *
- * PROTOTYPE (XT): engine "rings" (RingsVoice.h, RingsVoiceCore.cc).
+ * MOD (XT): engine "rings" (RingsVoice.h, RingsVoiceCore.cc).
  *
  * SPDX-License-Identifier: GPL-3.0-only
  */
 #include "Soundengine/DSPAudio/RingsVoice.h"
+#include "Soundengine/DSPAudio/VoiceSlot.h"
 #include "Soundengine/DSPAudio/EnginePost.h"
 #include "Soundengine/DSPAudio/modulationNode.h"
 #include "Soundengine/DSPAudio/FX/FxRamBuffer.h"
@@ -15,7 +16,8 @@
 #define RINGS_OUT_GAIN	(1.5f * 32767.f)	/* strikes peak at about -6..-12 dBFS (host test) */
 #define RINGS_TRN_GAIN	(0.1f / 32768.f / 127.f)	/* transient as exciter, below Rings' limiter */
 
-uint8_t ringsVoice_owner = RINGS_VOICE_NONE;
+volatile uint8_t ringsVoice_owner = RINGS_VOICE_NONE;
+static volatile uint8_t ringsVoice_dirty = 0;	/* the buffer still holds Rings: clear it before the delay */
 
 void RingsV_init(RingsVoice* v, uint8_t slot)
 {
@@ -24,21 +26,49 @@ void RingsV_init(RingsVoice* v, uint8_t slot)
 	v->par = p;
 	v->trn = 0;
 	v->strum = 0;
-	v->active = 0;
-	if(ringsVoice_owner == RINGS_VOICE_NONE || ringsVoice_owner == slot)
-	{
-		v->active = ringsVoiceCore_init(FX_BUFFER_B, sizeof(FX_BUFFER_B));
-		if(v->active)
-			ringsVoice_owner = slot;
-	}
+	v->active = 0;	/* Rings itself is set up by the main loop (RingsV_tick) */
 }
 
 void RingsV_release(uint8_t slot)
 {
 	if(ringsVoice_owner != slot)
 		return;
+	ringsVoice_dirty = 1;
 	ringsVoice_owner = RINGS_VOICE_NONE;
-	memset(FX_BUFFER_B, 0, sizeof(FX_BUFFER_B));	/* clean for slot B's delay */
+}
+
+uint8_t RingsV_bufferFree(void)
+{
+	return ringsVoice_owner == RINGS_VOICE_NONE && !ringsVoice_dirty;
+}
+
+/* main loop: clearing the buffer and setting Rings up take too long for an
+ * audio block; the first slot running the engine gets it */
+void RingsV_tick(void)
+{
+	if(ringsVoice_dirty)
+	{
+		memset(FX_BUFFER_B, 0, sizeof(FX_BUFFER_B));	/* clean for slot B's delay */
+		ringsVoice_dirty = 0;
+	}
+	if(ringsVoice_owner != RINGS_VOICE_NONE)
+		return;
+	for(uint8_t s = 0; s < NUM_VOICE_SLOTS; s++)
+	{
+		if(voiceSlots[s].engine != ENGINE_RINGS)
+			continue;
+		RingsVoice* v = &voiceSlots[s].u.rings;
+		v->active = 0;
+		ringsVoice_dirty = 1;	/* no delay in slot B while Rings is set up */
+		if(ringsVoiceCore_init(FX_BUFFER_B, sizeof(FX_BUFFER_B)))
+		{
+			v->strum = 0;
+			v->active = 1;
+			ringsVoice_owner = s;
+			ringsVoice_dirty = 0;
+		}
+		return;
+	}
 }
 
 void RingsV_setRole(RingsVoice* v, const uint8_t role, const uint8_t itg, const float flt, const uint8_t isFloatModulator)
@@ -81,13 +111,6 @@ void RingsV_calcAsync(RingsVoice* v)
 
 void RingsV_calcSyncBlock(RingsVoice* v, int16_t* buf, const uint8_t size)
 {
-	if(!v->active && ringsVoice_owner == RINGS_VOICE_NONE)
-	{
-		//the slot that had Rings changed its engine after this one got it (kit load)
-		v->active = ringsVoiceCore_init(FX_BUFFER_B, sizeof(FX_BUFFER_B));
-		if(v->active)
-			ringsVoice_owner = v->slot;
-	}
 	if(!v->active || ringsVoice_owner != v->slot)
 	{
 		memset(buf, 0, size * sizeof(int16_t));	/* another slot runs Rings */

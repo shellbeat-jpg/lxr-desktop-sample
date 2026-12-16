@@ -1,7 +1,7 @@
 /*
  * RingsFx.cc
  *
- * PROTOTYPE: Rings (Mutable Instruments, MIT) as an effect of FX slot A,
+ * MOD (XT): Rings (Mutable Instruments, MIT) as an effect of FX slot A,
  * see RingsFx.h. One voice (2 strings, modal 28 modes) at half the sample
  * rate (22070 Hz), no reverb: the full version took about half of the CPU.
  *

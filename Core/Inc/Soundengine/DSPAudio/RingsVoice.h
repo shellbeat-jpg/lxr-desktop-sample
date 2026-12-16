@@ -1,7 +1,7 @@
 /*
  * RingsVoice.h
  *
- * PROTOTYPE (XT): engine "rings", the resonator of Mutable Instruments Rings
+ * MOD (XT): engine "rings", the resonator of Mutable Instruments Rings
  * (RingsVoiceCore.h). Uses the drum voice's pages; its 7 engine specific
  * settings (roles of VoiceSlot.h): 0 model, 1 structure, 2 brightness,
  * 3 damping, 4 position, 5 transient (level of the transient sample as an
@@ -33,10 +33,12 @@ typedef struct
 	OnePoleFilter MixerPageFilter[2];
 } RingsVoice;
 
-extern uint8_t ringsVoice_owner;	/* slot running Rings, RINGS_VOICE_NONE = none */
+extern volatile uint8_t ringsVoice_owner;	/* slot running Rings, RINGS_VOICE_NONE = none */
 
 void RingsV_init(RingsVoice* v, uint8_t slot);
 void RingsV_release(uint8_t slot);	/* the slot changes to another engine */
+void RingsV_tick(void);			/* main loop: sets Rings up for the first slot with the engine, clears the buffer */
+uint8_t RingsV_bufferFree(void);	/* slot B's delay may use FX_BUFFER_B */
 void RingsV_trigger(RingsVoice* v, const uint8_t vel, const uint8_t note);
 void RingsV_calcAsync(RingsVoice* v);
 void RingsV_calcSyncBlock(RingsVoice* v, int16_t* buf, const uint8_t size);
