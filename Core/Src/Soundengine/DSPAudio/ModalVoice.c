@@ -69,7 +69,7 @@ void Modal_calcAsync(ModalVoice* v)
 		v->dirty = 0;
 		modalCore_setParams(&v->core, &v->par, REAL_FS);
 	}
-	const float f0 = enginePost_pitch((VoiceCommon*)v);
+	const float f0 = modalCore_glideF0(&v->core, enginePost_pitch((VoiceCommon*)v));
 	//new coefficients only when the pitch changes (by more than 0.05 %)
 	if(fabsf(f0 - v->core.f0) > f0 * 0.0005f)
 		modalCore_setPitch(&v->core, f0, REAL_FS);

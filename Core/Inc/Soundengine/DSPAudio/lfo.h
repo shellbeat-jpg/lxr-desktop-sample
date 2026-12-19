@@ -50,10 +50,21 @@ enum
 	//MOD: the user waves W1..W8 (/SAMPLES/WAVES) as LFO shapes, running and one-shot
 	LFO_USER,
 	LFO_USER_1 = LFO_USER + 8,
-	NUM_LFO_WAVEFORMS = LFO_USER_1 + 8
+	//MOD (1.2.14): after the Wobbler2 of This is not Rocket Science (MIT)
+	LFO_TWANG = LFO_USER_1 + 8,	//twg: a plucked spring, a sine dying out after each trigger (OFS = decay)
+	LFO_PEND_1,		//pd1: double pendulum, angle of the first arm (OFS = damping, RTG kicks it)
+	LFO_PEND_2,		//pd2: double pendulum, position of the tip (chaotic)
+	LFO_DUCK_1,		//dk1: ducking, dips after each trigger and comes back in one cycle
+	LFO_ENV_1,		//en1: the same upwards (an envelope around the set value)
+	NUM_LFO_WAVEFORMS
 };
+//MOD: the waveforms a modulation of the LFO waveform reaches (as up to 1.2.13, so
+//that kits with an LFO modulating an LFO waveform keep their sound)
+#define LFO_WAVES_MODULATED	LFO_TWANG
 //MOD: one-shot waveforms (run one cycle per trigger, then hold)
-#define lfo_isOneShot(w)	(((w) >= LFO_SINE_1 && (w) < LFO_USER) || (w) >= LFO_USER_1)
+#define lfo_isOneShot(w)	(((w) >= LFO_SINE_1 && (w) < LFO_USER) || ((w) >= LFO_USER_1 && (w) < LFO_TWANG) || (w) == LFO_DUCK_1 || (w) == LFO_ENV_1)
+//MOD: the Wobbler2 shapes
+#define lfo_isWobbler(w)	((w) >= LFO_TWANG && (w) <= LFO_ENV_1)
 
 
 #define LFO_MAX_F 		200 //[Hz]

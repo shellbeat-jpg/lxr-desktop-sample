@@ -12,6 +12,7 @@ static float run(ModalParams p, float f0, float sec, float* t60out, FILE* wav)
 	for(int b=0;b<n;b++)
 	{
 		modalCore_render(&m, ex, out, 32);
+		if(m.glide != m.f0 / f0) modalCore_setPitch(&m, modalCore_glideF0(&m, f0), FS);	/* as ModalVoice.c */
 		for(int i=0;i<32;i++)
 		{
 			float a = fabsf(out[i]); if(a > peak) peak = a;
@@ -25,7 +26,7 @@ static float run(ModalParams p, float f0, float sec, float* t60out, FILE* wav)
 }
 int main(int argc, char** argv)
 {
-	static const char* names[] = { "mem", "bar", "str", "bel", "plt", "gls" };
+	static const char* names[] = { "mem", "bar", "str", "bel", "plt", "gls", "blk", "spr" };
 	FILE* w = argc > 1 ? fopen(argv[1], "wb") : 0;
 	int fail = 0;
 	for(int model=0;model<MODAL_MODELS;model++)
@@ -35,7 +36,8 @@ int main(int argc, char** argv)
 		ModalParams p = { (uint8_t)model, 70, 30, 0, (uint8_t)hard, 60, (uint8_t)noise };
 		float t; float pk = run(p, 220.f, 3.f, &t, w);
 		printf("%s hard %3d %s  peak %.3f  -60dB at %.2f s\n", names[model], hard, noise ? "nse" : "mal", pk, t);
-		if(!(pk > 0.5f && pk < 4.f) || t < 0.2f || t > 1.5f) { printf("   FEHLER: Pegel oder Abklingzeit\n"); fail++; }
+		const float tmin = model == MODAL_BLOCK ? 0.05f : 0.2f;	/* the block is short */
+		if(!(pk > 0.5f && pk < 4.f) || t < tmin || t > 1.5f) { printf("   FEHLER: Pegel oder Abklingzeit\n"); fail++; }
 	}
 	float t, pk;
 	ModalParams lo = { 2, 127, 64, 127, 127, 0, 0 }, hi = { 1, 0, 0, 0, 127, 127, 1 }, top = { 5, 64, 64, 127, 127, 0, 1 };

@@ -53,7 +53,7 @@ All modulation and step automation targets with their display names: [docs/MOD_T
 | Gates | Hold a step, press a later one: the first holds to the end of the second (AEG at full level, MIDI note off at the end). Test. | Sequencer | Pattern | – |
 | Prepared steps | Voice button + step marks a step; while it is off it flashes on the beat. Test. | Sequencer | Pattern | – |
 | WAV recorder | Records St1 to the SD card (`REC/RECnnn.WAV`, 16 bit stereo): 1, 2 or 4 passes of the pattern or until stop; starts with PLAY or at the next pattern start. | PERF, last screen (`REC`, `RST`, encoder click) | Global | – |
-| Modal engine | New engine: physical model of a struck membrane, bar, string, bell, plate or glass (`MDL`, `DMP`, `POS`, `INH`, `HRD`, `MAT`, `EXC`). Test. | VOICE (SHIFT + KIT, `modal`) | Kit | NRPN 98 |
+| Modal engine | New engine: physical model of a struck membrane, bar, string, bell, plate, glass, block or spring (`blk`, `spr`: 1.2.14) (`MDL`, `DMP`, `POS`, `INH`, `HRD`, `MAT`, `EXC`). Test. | VOICE (SHIFT + KIT, `modal`) | Kit | NRPN 98 |
 | FM2 engine | 2-operator FM percussion: ratio `RAT`, index `IDX` with its own decay `IDC`, feedback `FBK`. Test. | VOICE (SHIFT + KIT, `fm2`) | Kit | NRPN 98 |
 | Wavetable engine | Scans sine › triangle › square › saw, a set made from the user waves or 4 own sets from `SAMPLES/TABLES` (Serum, Vital, WaveEdit); lined-up frames, real in-between waves, band limited; `SWP` sweep by the pitch EG, `SCN` smooth, stepped or back and forth. Test. | VOICE (SHIFT + KIT, `wavetable`) | Kit; sets: sample memory | NRPN 98 |
 | Vox engine | Physical model of a voice: vocal folds or a bird's syrinx into a vocal tract with nasal branch; vowel morph `VOW` (u … y), `LEN`, `NAS`, vowel EG `VEG`, chord/unison `CHD`, `TNS`, `SRC`. Test. | VOICE (SHIFT + KIT, `vox`) | Kit | NRPN 98 |
@@ -83,6 +83,7 @@ All modulation and step automation targets with their display names: [docs/MOD_T
 |---|---|---|---|---|
 | Sample selection | Target `WAV`: `MOD` = number of further samples; `CYC` = round robin (next sample per trigger). | VOICE (LFO) | Kit | CC 122–127 (`MOD` / Voice 1–6), NRPN 27–32 (`WAV` / Voice 1–6) |
 | New waveforms | `XTR`; one-shots `SI1` … `XT1`, `RN1` (random per trigger), `SQ1` (gate); `OFS` = one-shot delay; `CYC` (`MOD` = number of steps) | VOICE (LFO `WAV`, `OFS`) | Kit | NRPN 27–32 (`WAV` / Voice 1–6), NRPN 57–62 (`OFS` / Voice 1–6) |
+| Wobbler2 shapes | LFO waveforms after the Wobbler² (TiNRS, MIT): `TWG` twang (decaying sine, `OFS` = decay), `PD1`/`PD2` double pendulum (`OFS` = damping, chaotic), `DK1` duck / `EN1` envelope (sidechain pump with `RTG`). Test. | VOICE (LFO `WAV`, `OFS`) | Kit | NRPN 27–32 (`WAV` / Voice 1–6) |
 | LFO start | Each start of the waveform of a voice's LFO starts a target track at step 1 (`NXT` = on its next step, `NOW` = at once); it plays to its end and waits. | LAST STEP (encoder click, `LFO>`) | Pattern | – |
 | LFO → LFO | An LFO modulates rate, amount … of any other LFO (before only of LFOs with a higher number). | VOICE (LFO `VOI`, `DST`) | Kit | – |
 | Display | `MOD` shows the target range (`21..127`); distinct target names `WAV` / `FWV` / `CWV`. | VOICE (LFO) | – | – |

@@ -266,7 +266,7 @@ const char retriggerNames[][4]  =
 //-----------------------------------------------------------------
 const char lfoWaveNames[][4]  =
 {
-	{35},		//number of entries
+	{40},		//number of entries
 	{"sin"},
 	{"tri"},
 	{"sup"},
@@ -289,6 +289,8 @@ const char lfoWaveNames[][4]  =
 	//MOD: user waves W1..W8, running and one-shot
 	{"w1"}, {"w2"}, {"w3"}, {"w4"}, {"w5"}, {"w6"}, {"w7"}, {"w8"},
 	{"w1."}, {"w2."}, {"w3."}, {"w4."}, {"w5."}, {"w6."}, {"w7."}, {"w8."},
+	//MOD (1.2.14): after the Wobbler2 (TiNRS): twang, double pendulum, duck, envelope
+	{"twg"}, {"pd1"}, {"pd2"}, {"dk1"}, {"en1"},
 };
 //-----------------------------------------------------------------
 const char rollRateNames[][4]  =
@@ -394,13 +396,15 @@ const char midiRoutingNames[][6] =
 //MOD: modal engine: the resonator models and exciters
 const char modalModelNames[][4] =
 {
-		{6},	// number of entries
+		{8},	// number of entries
 		{"mem"},	// membrane
 		{"bar"},	// free bar (marimba)
 		{"str"},	// string / tube (harmonic)
 		{"bel"},	// bell
 		{"plt"},	// plate
 		{"gls"},	// glass / bowl
+		{"blk"},	// MOD (1.2.14): block (woodblock), after the Wobbler2
+		{"spr"},	// MOD (1.2.14): sproing: gliding, rattling spring
 };
 const char modalExcNames[][4] =
 {

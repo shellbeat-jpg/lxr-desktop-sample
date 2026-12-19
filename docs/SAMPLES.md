@@ -712,7 +712,7 @@ of the drum engine:
 | MOD | `POS` | Strike pos. | edge (0) … centre (127): modes with a node at the strike position get quiet |
 | FM | `HRD` | Hardness | soft (0: long pulse, dark) … hard (127: click, bright) mallet |
 | FM | `MAT` | Material | 0 = all modes ring equally long (metal) … 127 = high modes die fast (wood) |
-| FM | `MDL` | Model | `mem` membrane, `bar` free bar (marimba), `str` string/tube, `bel` bell, `plt` plate, `gls` glass/bowl |
+| FM | `MDL` | Model | `mem` membrane, `bar` free bar (marimba), `str` string/tube, `bel` bell, `plt` plate, `gls` glass/bowl, `blk` block, `spr` sproing (1.2.14, [below](#modal-models-blk-and-spr)) |
 | FM | `EXC` | Exciter | `mal` mallet pulse, `nse` noise burst |
 
 The amp EG still applies (new voice: decay 110, so the damping sets the length), so do the filter,
@@ -817,6 +817,51 @@ trigger restarts the source; the tract keeps ringing. Not included: consonants, 
 notes. MIDI: NRPN 98 value 42 + slot. CPU: estimated 3–5 % per voice
 (syrinx at high pitches or a 4-note chord more); host test `tests/host/vox.c`.
 
+## Wobbler2 shapes (1.2.14, test)
+
+After the [Wobbler²](https://www.thisisnotrocketscience.nl/eurorack/wobbler2/) of This is not Rocket
+Science, an LFO and drum module whose development source is open
+([MIT](https://github.com/ThisIsNotRocketScience/Eurorack-Modules), `Development/Eurorack Set 2021/Wobbler2Code`):
+its twang, double pendulum and envelope/ducking outputs as LFO waveforms, two of its drum regions as
+models of the modal engine. Written anew for the LXR.
+
+### LFO waveforms `TWG`, `PD1`, `PD2`, `DK1`, `EN1`
+
+After `W8.` in `WAV` of every LFO (LFO 1, LFO 2, track 7 LFO). `MOD` and the target as usual; the
+value moves around the set value of the target (bipolar).
+
+| Display | Waveform | `FRQ` / `SNC` | `OFS` | Trigger |
+|---|---|---|---|---|
+| `TWG` | twang: a sine that dies out (a plucked spring) | the rate of the sine | decay: 1 cycle (0) … 128 cycles (127) | each trigger of the `RTG` voice (`RTG` off: of the own voice) plucks it again; without one it rests |
+| `PD1` | double pendulum, angle of the first arm: swinging, slowly changing | speed | damping: 0 = swings for ever … 127 = settles quickly | a trigger of the `RTG` voice lifts it up again (always the same start: repeatable); `RTG` off: free-running |
+| `PD2` | double pendulum, position of the tip: chaotic, never repeats | speed | damping | as `PD1` |
+| `DK1` | duck: rests; after a trigger down by `MOD` (2 % attack), back within one cycle, fast first | length of the dip | delay before the dip | each trigger of the `RTG` voice (`RTG` off: of the own voice) |
+| `EN1` | envelope: the same upwards | length | delay | as `DK1` |
+
+Examples:
+
+- **Sidechain pump:** voice 3 (bass), LFO (or LFO 2) `WAV` `DK1`, `RTG` `V1` (the kick), `SNC` 1/4 (one
+  quarter note), target the voice's volume `vol`, `MOD` 60 … 127. Every kick ducks the bass.
+- **Boing:** `TWG` on a drum's `COA`, `RTG` off, `FRQ` about 40, `OFS` 30, `MOD` small: each hit wobbles in pitch.
+- **Slow chaos:** `PD2`, `FRQ` low, `OFS` 0, on a filter cutoff or a sample start: moves for ever
+  without repeating. With `RTG` and `OFS` about 40: the same chaotic gesture on every trigger.
+
+An LFO that modulates another LFO's `WAV` reaches the shapes up to `W8.` only, as before (so kits
+keep their sound). Older XT versions play these waveforms as `XT1` (LFO 2 and the track 7 LFO: `SIN`).
+
+### Modal models `blk` and `spr`
+
+`MDL` of the modal engine (FM page) has two more models:
+
+- `blk` block: a woodblock, the partial ratios of the Wobbler² block region (×2.27, ×4.54, ×9.08)
+  plus 3.32 and 6.81; the modes ring a quarter as long as `DMP` sets (short and dry). `MAT` high
+  = more wood, `HRD` = the click.
+- `spr` sproing: a spring ('ploink' partials ×2, ×2.27, ×4.54 …). After each strike the modes
+  glide down a fifth to the pitch (about 60 ms) and the body rattles 4 more times, 45 ms apart,
+  each half as loud. `DMP` = how long it rings, `INH` makes it more metallic.
+
+Kits with these models play the last model `gls` in older XT versions.
+
 ## Modulation targets of the added engines (1.2.11)
 
 The settings of `modal`, `fm2`, `wavetable` and `vox` are LFO, velocity and step automation targets on
@@ -862,5 +907,5 @@ Tested on the device: sample import and playback, the skipping of invalid files,
 (`STA`/`LEN`), loops, the modulated sample selection (`RND` and `CYC`), the choke group (`CHK`),
 the file name in the waveform edit view, voice INIT and the experimental 1.5 MB mode (`BIGFLASH`,
 samples above 1 MB play correctly). The additions of 1.2.3 to 1.2.11 were tried on the device
-before their release; the engines `modal`, `fm2`, `wavetable`, `vox` and the wave sets are tests. The additions of 1.2.12 (random octave, start, loop, copying steps, choke groups) and the gates, prepared steps and undo/redo of 1.2.13 are tests. Host tests (Linux, gcc) for import, playback and the modal and vox engines:
+before their release; the engines `modal`, `fm2`, `wavetable`, `vox` and the wave sets are tests. The Wobbler2 shapes and modal models of 1.2.14 are tests (host test `tests/host/lfo_wobbler.c`). The additions of 1.2.12 (random octave, start, loop, copying steps, choke groups) and the gates, prepared steps and undo/redo of 1.2.13 are tests. Host tests (Linux, gcc) for import, playback and the modal and vox engines:
 `sh tests/host/run.sh`.

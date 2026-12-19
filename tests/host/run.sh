@@ -17,3 +17,13 @@ gcc -O1 -w -I"$R/Core/Inc" -o modal_test "$R/tests/host/modal.c" -lm
 echo "== Modal-Engine"; ./modal_test
 gcc -O2 -w -I"$R/Core/Inc" -I"$R/tests/host" -o vox_test "$R/tests/host/vox.c" -lm
 echo "== Vox-Engine (Prototyp)"; ./vox_test
+# MOD (1.2.14): the Wobbler2 LFO shapes, linked with the engine objects of test/engine
+bash "$R/test/engine/build.sh" "$R" "$T/engine" > engine_build.log 2>&1 || { tail -20 engine_build.log; exit 1; }
+H="$R/test/engine"
+gcc -c -O1 -fno-fast-math -fno-strict-aliasing -fcommon -w -DSTM32F765xx -DUSE_HAL_DRIVER -DFIRMWARE_NAME=\"OE\" -D__fp16=_Float16 -include "$H/shim/host_cmsis.h" \
+    -I"$H/shim" -I"$R/Core/Inc" -I"$R/Drivers/CMSIS/Include" -I"$R/Drivers/CMSIS/Device/ST/STM32F7xx/Include" -I"$R/Drivers/STM32F7xx_HAL_Driver/Inc" \
+    -I"$R/Middlewares/JS/STM32_USB_Device_Library/Core/Inc" -I"$R/Middlewares/JS/STM32_USB_Device_Library/Class/CDC/Inc" -I"$R/USB_DEVICE_MIDI/Target" \
+    -I"$R/USB_DEVICE_MIDI/App" -I"$R/FATFS/App" -I"$R/FATFS/Target" -I"$R/Middlewares/Third_Party/FatFs/src" "$R/tests/host/lfo_wobbler.c" -o lfo_wobbler.o
+objcopy --redefine-sym main=harness_main "$T/engine/obj/harness_main.o" harness_main.o
+gcc -o lfo_test lfo_wobbler.o harness_main.o $(ls "$T"/engine/obj/*.o | grep -v harness_main) -lm
+echo "== Wobbler2-LFO-Formen"; ./lfo_test

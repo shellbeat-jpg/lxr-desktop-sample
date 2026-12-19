@@ -939,8 +939,8 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 			case CC2_WAVE_LFO3:
 				if(isFloatModulator)
 				{
-					uint8_t wave = NUM_LFO_WAVEFORMS * value.flt;
-					wave = wave >= NUM_LFO_WAVEFORMS ? NUM_LFO_WAVEFORMS-1 : wave;
+					uint8_t wave = LFO_WAVES_MODULATED * value.flt;
+					wave = wave >= LFO_WAVES_MODULATED ? LFO_WAVES_MODULATED-1 : wave;
 					voiceSlots[msg.data1-CC2_WAVE_LFO1].u.drum.lfo.waveform = wave;
 				}
 				else
@@ -952,8 +952,8 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 			case CC2_WAVE_LFO4:
 				if(isFloatModulator)
 				{
-					uint8_t wave = NUM_LFO_WAVEFORMS * value.flt;
-					wave = wave >= NUM_LFO_WAVEFORMS ? NUM_LFO_WAVEFORMS-1 : wave;
+					uint8_t wave = LFO_WAVES_MODULATED * value.flt;
+					wave = wave >= LFO_WAVES_MODULATED ? LFO_WAVES_MODULATED-1 : wave;
 					voiceSlots[3].u.snare.lfo.waveform = wave;
 				}
 				else
@@ -965,8 +965,8 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 			case CC2_WAVE_LFO5:
 				if(isFloatModulator)
 				{
-					uint8_t wave = NUM_LFO_WAVEFORMS * value.flt;
-					wave = wave >= NUM_LFO_WAVEFORMS ? NUM_LFO_WAVEFORMS-1 : wave;
+					uint8_t wave = LFO_WAVES_MODULATED * value.flt;
+					wave = wave >= LFO_WAVES_MODULATED ? LFO_WAVES_MODULATED-1 : wave;
 					voiceSlots[4].u.cymbal.lfo.waveform = wave;
 				}
 				else
@@ -978,8 +978,8 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 			case CC2_WAVE_LFO6:
 				if(isFloatModulator)
 				{
-					uint8_t wave = NUM_LFO_WAVEFORMS * value.flt;
-					wave = wave >= NUM_LFO_WAVEFORMS ? NUM_LFO_WAVEFORMS-1 : wave;
+					uint8_t wave = LFO_WAVES_MODULATED * value.flt;
+					wave = wave >= LFO_WAVES_MODULATED ? LFO_WAVES_MODULATED-1 : wave;
 					voiceSlots[5].u.hat.lfo.waveform = wave;
 				}
 				else

@@ -71,10 +71,163 @@ __attribute__((noinline)) static float lfo_calcUser(Lfo *lfo, const uint32_t inc
 	if(lfo->phase < old) { lfo->starts++; lfo->startCause = 0xff; }
 	return lfo_userWave((uint8_t)(lfo->waveform - LFO_USER), lfo->phase);
 }
+//MOD (1.2.14): the Wobbler2 shapes, after the Wobbler2 of This is not Rocket Science
+//(Copyright (c) 2017 This is not Rocket Science, MIT licence; its source:
+//github.com/ThisIsNotRocketScience/Eurorack-Modules, Development/Eurorack Set 2021/
+//Wobbler2Code): twang, the double pendulum equations (Pendulum.cpp), the envelope and
+//its negated form (ducking). Written anew for the LXR's float LFO. Their state
+//lies in normal RAM (the voice slots are in the nearly full DTCM).
+typedef struct
+{
+	float env;				//twg: the level of the pluck
+	float th1, th2, w1, w2;	//pd1/pd2: angles and angular speeds of the two arms
+	uint8_t ready;			//pd1/pd2: started
+	uint8_t kick;			//pd1/pd2: start again (RTG)
+	uint8_t wave;			//the waveform of the last call (a new choice starts it again)
+} LfoWob;
+static LfoWob lfo_wob[6 + LFO_NUM_EXTRA];
+
+static LfoWob* lfo_wobState(const Lfo* lfo)
+{
+	if(lfo >= &lfo_extra[0] && lfo < &lfo_extra[LFO_NUM_EXTRA])
+		return &lfo_wob[6 + (lfo - &lfo_extra[0])];
+	for(uint8_t i=0;i<6;i++)
+		if(lfo == &voiceSlots[i].u.c.lfo)
+			return &lfo_wob[i];
+	return NULL;
+}
+//sine and cosine of an angle (radians) from the sine table (which holds -cos)
+static inline float lfo_tsin(const float a)
+{
+	const int32_t i = (int32_t)lrintf(a * (TABLESIZE / 6.2831853f)) + TABLESIZE / 4;
+	return sine_table[i & (TABLESIZE - 1)] * (1.f / 32767.f);
+}
+static inline float lfo_tcos(const float a)
+{
+	const int32_t i = (int32_t)lrintf(a * (TABLESIZE / 6.2831853f)) + TABLESIZE / 2;
+	return sine_table[i & (TABLESIZE - 1)] * (1.f / 32767.f);
+}
+//NaN/inf or too fast (checked on the bits: -ffast-math drops isfinite)
+static inline uint8_t lfo_wobBad(const float x)
+{
+	union { float f; uint32_t u; } c = { x };
+	return (c.u & 0x7f800000u) == 0x7f800000u || (c.u & 0x7fffffffu) > 0x42200000u;	//|x| > 40
+}
+static void lfo_pendStart(LfoWob* s)
+{
+	s->th1 = 2.0f;		//high up: enough energy for chaos
+	s->th2 = 2.6f;
+	s->w1 = s->w2 = 0.f;
+	s->ready = 1;
+	s->kick = 0;
+}
+//one LFO tick of the double pendulum (2 equal masses on 2 equal arms, g = 1);
+//time scale from the LFO rate, damping from OFS (0 = none)
+static void lfo_pendStep(LfoWob* s, const uint32_t incInt, const uint32_t ofs)
+{
+	const float dt = 6.2831853f * incInt * (1.f / 4294967296.f);
+	const uint8_t n = dt > 0.1f ? 2 : 1;
+	float h = dt / n;
+	if(h > 0.2f) h = 0.2f;
+	const float o = ofs * (1.f / 4294967295.f);
+	float damp = 1.f - (o * o * 4.f) * h;
+	if(damp < 0.f) damp = 0.f;
+	for(uint8_t k=0;k<n;k++)
+	{
+		const float d = s->th1 - s->th2;
+		const float sd = lfo_tsin(d), cd = lfo_tcos(d);
+		const float s1 = lfo_tsin(s->th1), s2 = lfo_tsin(s->th2);
+		const float den = 2.f - cd * cd;
+		const float a1 = ((s2 * cd - 2.f * s1) - (s->w2 * s->w2 + s->w1 * s->w1 * cd) * sd) / den;
+		const float a2 = (2.f * (s1 * cd - s2) + (2.f * s->w1 * s->w1 + s->w2 * s->w2 * cd) * sd) / den;
+		s->w1 = (s->w1 + a1 * h) * damp;	//semi-implicit Euler: speeds first
+		s->w2 = (s->w2 + a2 * h) * damp;
+		s->th1 += s->w1 * h;
+		s->th2 += s->w2 * h;
+	}
+	//keep the angles in -pi..pi
+	if(s->th1 > 3.1415927f || s->th1 < -3.1415927f) s->th1 -= 6.2831853f * rintf(s->th1 * (1.f / 6.2831853f));
+	if(s->th2 > 3.1415927f || s->th2 < -3.1415927f) s->th2 -= 6.2831853f * rintf(s->th2 * (1.f / 6.2831853f));
+	if(lfo_wobBad(s->w1) || lfo_wobBad(s->w2) || lfo_wobBad(s->th1) || lfo_wobBad(s->th2))
+		lfo_pendStart(s);
+}
+__attribute__((noinline)) static float lfo_calcWobbler(Lfo *lfo, const uint32_t incInt)
+{
+	LfoWob* s = lfo_wobState(lfo);
+	if(s == NULL)
+		return 0.5f;
+	const uint8_t w = lfo->waveform;
+	if(s->wave != w)
+	{
+		s->wave = w;
+		s->ready = 0;
+		s->env = 0.f;
+	}
+	switch(w)
+	{
+	case LFO_TWANG:
+	{
+		//a sine at the LFO rate, dying out after each trigger in 1 .. 128 cycles (OFS)
+		lfo->phase += incInt;
+		if(s->env > 0.f)
+		{
+			const float cycles = exp2f(lfo->phaseOffset * (7.f / 4294967295.f));
+			s->env *= expf(-6.9f * incInt * (1.f / 4294967296.f) / cycles);	//-60 dB after 'cycles'
+			if(s->env < 1e-4f) s->env = 0.f;
+		}
+		//from the centre upwards (the table holds -cos)
+		return 0.5f + 0.5f * s->env * (sine_table[((lfo->phase >> 20) + TABLESIZE / 4) & (TABLESIZE - 1)] * (1.f / 32767.f));
+	}
+	case LFO_PEND_1:
+	case LFO_PEND_2:
+		//new, kicked, or at rest without damping (it was damped before): lift it up
+		if(!s->ready || s->kick || (lfo->phaseOffset < 0x02000000u
+				&& fabsf(s->w1) + fabsf(s->w2) + fabsf(s->th1) + fabsf(s->th2) < 1e-3f))
+			lfo_pendStart(s);
+		lfo->phase += incInt;
+		lfo_pendStep(s, incInt, lfo->phaseOffset);
+		if(w == LFO_PEND_1)
+			return 0.5f + 0.5f * lfo_tsin(s->th1);
+		return 0.5f + 0.25f * (lfo_tsin(s->th1) + lfo_tsin(s->th2));
+	default:	//LFO_DUCK_1, LFO_ENV_1: rest at the set value, after a trigger (and the
+				//OFS delay) away from it and back in one cycle
+	{
+		if(lfo->osDelay)
+		{
+			if(lfo->osDelay > incInt) lfo->osDelay -= incInt;
+			else { lfo->osDelay = 0; lfo->starts++; }
+			lfo->phase = 0;
+			return 0.5f;
+		}
+		if(lfo->osDone)
+			return 0.5f;
+		const uint32_t old = lfo->phase;
+		lfo->phase += incInt;
+		if(lfo->phase < old)
+		{
+			lfo->phase = 0xffffffff;
+			lfo->osDone = 1;
+			return 0.5f;
+		}
+		const float x = lfo->phase * (1.f / 4294967296.f);
+		float e;
+		if(x < 0.02f)
+			e = x * 50.f;				//short attack: no click
+		else
+		{
+			e = (1.f - x) * (1.f / 0.98f);
+			e *= e;						//then back, fast first
+		}
+		return w == LFO_DUCK_1 ? 0.5f - 0.5f * e : 0.5f + 0.5f * e;
+	}
+	}
+}
 //MOD: one-shot waveforms: delay, one cycle, hold
 __attribute__((noinline)) static float lfo_calcOneShot(Lfo *lfo, const uint32_t incInt)
 {
 	const uint8_t w = lfo->waveform;
+	if(lfo_isWobbler(w))
+		return lfo_calcWobbler(lfo, incInt);
 	if(w == LFO_NOISE_1)
 		return lfo->rnd;		//drawn at the trigger
 	if(lfo->osDelay)
@@ -343,6 +496,21 @@ static void lfo_retriggerOne(Lfo* lfo, const uint8_t voice, const uint8_t own)
 				lfo->starts++;		//MOD: starts now (otherwise after the delay)
 			if(lfo->waveform == LFO_NOISE_1)
 				lfo->rnd = GetRngValue() / (float)0xffffffff;
+		}
+		//MOD (1.2.14): twg plucks on each trigger of the retrigger voice (without
+		//retrigger: of its own voice), from the start of its sine; pd1/pd2 start
+		//again on each trigger of the retrigger voice only (else they swing on)
+		if(lfo->waveform == LFO_TWANG && (lfo->retrigger == voice+1 || (lfo->retrigger == 0 && own)))
+		{
+			LfoWob* s = lfo_wobState(lfo);
+			lfo->phase = 0;
+			if(s) s->env = 1.f;
+			if(lfo->retrigger != voice+1) { lfo->starts++; lfo->startCause = voice; }
+		}
+		if((lfo->waveform == LFO_PEND_1 || lfo->waveform == LFO_PEND_2) && lfo->retrigger == voice+1)
+		{
+			LfoWob* s = lfo_wobState(lfo);
+			if(s) s->kick = 1;
 		}
 }
 //-------------------------------------------------------------
