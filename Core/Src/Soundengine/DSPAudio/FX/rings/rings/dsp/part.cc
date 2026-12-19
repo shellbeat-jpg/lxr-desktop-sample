@@ -46,6 +46,7 @@ void Part::Init(uint16_t* reverb_buffer) {
   polyphony_ = 1;
   model_ = RESONATOR_MODEL_MODAL;
   dirty_ = true;
+  modal_resolution_ = 28;  // LXR
   
   for (int32_t i = 0; i < kMaxPolyphony; ++i) {
     excitation_filter_[i].Init();
@@ -74,7 +75,7 @@ void Part::ConfigureResonators() {
   switch (model_) {
     case RESONATOR_MODEL_MODAL:
       {
-        int32_t resolution = 28;  // LXR: 28 modes (64 / polyphony_ - 4 in Rings)
+        int32_t resolution = modal_resolution_;  // LXR: 28 modes (64 / polyphony_ - 4 in Rings), fewer with FX3
         for (int32_t i = 0; i < polyphony_; ++i) {
           resonator_[i].Init();
           resonator_[i].set_resolution(resolution);

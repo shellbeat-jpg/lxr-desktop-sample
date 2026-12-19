@@ -25,6 +25,8 @@ struct RingsVoiceState
 	uint8_t idle;
 };
 
+extern "C" { volatile uint8_t rings_lite = 0; }
+
 static_assert(sizeof(RingsVoiceState) <= 65536, "Rings must fit into FX_BUFFER_B (64 KB)");
 static_assert(alignof(RingsVoiceState) <= 8, "FX_BUFFER_B is 8-byte aligned");
 
@@ -65,6 +67,7 @@ static void ringsVoiceCore_renderBlock(void* mem, const float* exc, float* out, 
 	}
 
 	s->part.set_model((ResonatorModel)(p->model < 5 ? p->model : 0));
+	s->part.set_modal_resolution(rings_lite ? RINGS_MODES_LITE : RINGS_MODES_FULL);
 	Patch patch;
 	patch.structure = ringsVoice_clamp01(p->structure);
 	patch.brightness = ringsVoice_clamp01(p->brightness);
@@ -105,7 +108,8 @@ static void ringsVoiceCore_renderBlock(void* mem, const float* exc, float* out, 
 			if(fabsf(m) > outPeak) outPeak = fabsf(m);
 		}
 	}
-	s->idle = (excPeak < 1e-6f && outPeak < 1e-5f) ? 1 : 0;
+	//MOD: idle below -80 dBFS (was -100): stops computing sooner after a note
+	s->idle = (excPeak < 1e-6f && outPeak < 1e-4f) ? 1 : 0;
 }
 
 //flush-to-zero while Rings runs (as in RingsFx.cc)

@@ -85,6 +85,30 @@ int main()
 		for(int b = 0; b < 300; b++) { ringsVoiceCore_render(mem, exc, out, 64, &par, 130.8f, b % 100 == 0); for(float v : out) pk = fmaxf(pk, fabsf(v)); }
 		snprintf(what, sizeof what, "model %u: exciter off, no transient -> silence", model); check(pk == 0, what);
 	}
+	//MOD (1.2.14): modal with fewer modes while FX3 runs (rings_lite), switched while it rings
+	{
+		RingsVoicePar par = { 0, 0.5f, 0.7f, 0.7f, 0.4f, 1 };
+		float exc[64] = {0}, out[64];
+		ringsVoiceCore_init(mem, sizeof mem);
+		float pkFull = 0, pkLite = 0, jump = 0, last = 0; bool fin = true;
+		for(int b = 0; b < 600; b++)
+		{
+			rings_lite = (b / 100) & 1;	// 28 / 20 modes, every 100 blocks
+			ringsVoiceCore_render(mem, exc, out, 64, &par, 130.8f, b % 200 == 0);
+			for(float v : out)
+			{
+				fin &= std::isfinite(v);
+				if(rings_lite) pkLite = fmaxf(pkLite, fabsf(v)); else pkFull = fmaxf(pkFull, fabsf(v));
+				jump = fmaxf(jump, fabsf(v - last)); last = v;
+			}
+		}
+		rings_lite = 0;
+		char what[80];
+		snprintf(what, sizeof what, "modal 28/20 modes, switched live: finite (%.2f / %.2f)", pkFull, pkLite);
+		check(fin && pkLite > 0.05f && pkFull > 0.05f, what);
+		snprintf(what, sizeof what, "  no jump on switching (largest step %.2f)", jump);
+		check(jump < pkFull, what);
+	}
 	printf(fails ? "RINGS: %d FAILED\n" : "RINGS: ok\n", fails);
 	return fails ? 1 : 0;
 }

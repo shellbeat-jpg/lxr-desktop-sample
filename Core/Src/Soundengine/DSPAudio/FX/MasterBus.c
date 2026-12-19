@@ -39,6 +39,7 @@ static struct
 	mb_Coef  clp, chp;				/* compressor crossover */
 	float    cz[4][2][2];
 	float    env;					/* dB over the threshold */
+	float    kPrev;					/* MOD: gain at the end of the last step (0 = none yet) */
 	float    grMax;					/* highest reduction of this block (display) */
 	float    grSum;					/* sum of the reduction of this block (adaptive make-up) */
 	float    grAvg;					/* average reduction, smoothed (adaptive make-up) */
@@ -342,29 +343,45 @@ static void mb_blockDc(float* L, float* R, const uint32_t n)
 	}
 }
 static float mb_det[OUTPUT_DMA_SIZE], mb_loL[OUTPUT_DMA_SIZE], mb_loR[OUTPUT_DMA_SIZE];
-/* the gain computer over a block: level from det, applied to L/R */
-IN_ITCM_RAM __attribute__((noinline)) static void mb_blockGain(float* L, float* R, const float* det, const uint32_t n)
+/* the gain computer over a block: level from det, applied to L/R.
+ * MOD (1.2.14): level and envelope per sample as before; the gain (exp2) only
+ * at every 4th sample and faded linearly in between (the envelope is smooth):
+ * about a third less CPU for the compressor, the same compression. */
+#define MB_GAIN_STEP	4
+__attribute__((noinline)) static void mb_blockGain(float* L, float* R, const float* det, const uint32_t n)
 {
-	float env = mb.env, grMax = mb.grMax, grSum = mb.grSum;
+	float env = mb.env, grMax = mb.grMax, grSum = mb.grSum, kPrev = mb.kPrev;
 	const float thr = mb.thr, slope = mb.slope, att = mb.att, rel = mb.rel;
 	const float makeup = mb.makeup, wet = mb.wet;
-	for(uint32_t i = 0; i < n; i++)
+	for(uint32_t i = 0; i < n; i += MB_GAIN_STEP)
 	{
-		float over = MB_DB_PER_LOG2 * mb_log2(det[i] + 1e-9f) - thr;
-		if(over < 0.f) over = 0.f;
-		const float c = over > env ? att : rel;
-		env = over + c * (env - over);
-		const float gr = env * slope;
-		if(gr > grMax) grMax = gr;
-		grSum += gr;
-		const float g = mb_exp2(-gr * (1.f / MB_DB_PER_LOG2)) * makeup;
+		const uint32_t m = n - i < MB_GAIN_STEP ? n - i : MB_GAIN_STEP;
+		for(uint32_t j = 0; j < m; j++)
+		{
+			float over = MB_DB_PER_LOG2 * mb_log2(det[i + j] + 1e-9f) - thr;
+			if(over < 0.f) over = 0.f;
+			const float c = over > env ? att : rel;
+			env = over + c * (env - over);
+			const float gr = env * slope;
+			if(gr > grMax) grMax = gr;
+			grSum += gr;
+		}
+		const float g = mb_exp2(-env * slope * (1.f / MB_DB_PER_LOG2)) * makeup;
 		const float k = 1.f + (g - 1.f) * wet;
-		L[i] *= k;
-		R[i] *= k;
+		if(kPrev == 0.f) kPrev = k;		/* just switched on: no fade from 0 */
+		const float dk = (k - kPrev) * (1.f / (float)m);
+		for(uint32_t j = 0; j < m; j++)
+		{
+			kPrev += dk;
+			L[i + j] *= kPrev;
+			R[i + j] *= kPrev;
+		}
+		kPrev = k;
 	}
 	mb.env = env;
 	mb.grMax = grMax;
 	mb.grSum = grSum;
+	mb.kPrev = kPrev;
 }
 static void mb_blockComp(float* L, float* R, const uint32_t n)
 {
@@ -430,6 +447,7 @@ void masterBus_process(int32_t* mix, uint32_t frames, const uint8_t* s)
 	if(!sat && !mb.comp && !mb.eq)
 	{
 		mb.env = 0.f;
+		mb.kPrev = 0.f;
 		mb.grAvg = 0.f;
 		masterBus_active = 0;
 		masterBus_grDb = 0.f;

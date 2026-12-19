@@ -13,6 +13,7 @@
 #include "rings/dsp/part.h"
 #include "rings/dsp/strummer.h"
 #include "Soundengine/DSPAudio/FX/RingsFx.h"
+#include "Soundengine/DSPAudio/RingsVoiceCore.h"	//MOD: rings_lite
 
 using namespace rings;
 
@@ -102,6 +103,7 @@ static void ringsFx_processBlock(void* mem, const int16_t* in, int32_t* out, uin
 
 	const uint8_t model = settings[RNG_MDL] < RNG_NUM_MODELS ? settings[RNG_MDL] : 1;
 	s->part.set_model((ResonatorModel)model);
+	s->part.set_modal_resolution(rings_lite ? RINGS_MODES_LITE : RINGS_MODES_FULL);	//MOD
 
 	Patch patch;
 	patch.structure = ringsFx_clamp01(p[0]);

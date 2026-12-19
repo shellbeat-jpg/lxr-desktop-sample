@@ -23,6 +23,12 @@ typedef struct
 } RingsVoicePar;
 
 /* start Rings in mem (cleared): 0 if it doesn't fit */
+/* MOD: the modal model with fewer modes (20 instead of 28) while the master bus
+ * FX3 runs, for both the engine and the effect (set by the C side each block) */
+#define RINGS_MODES_FULL	28
+#define RINGS_MODES_LITE	20
+extern volatile uint8_t rings_lite;
+
 uint8_t ringsVoiceCore_init(void* mem, uint32_t size);
 /* one block: exc = external excitation (-1..1), out = mono (-1..1), f0 in Hz,
  * strum = a trigger since the last block */

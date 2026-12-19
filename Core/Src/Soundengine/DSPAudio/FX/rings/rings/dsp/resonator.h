@@ -77,6 +77,17 @@ class Resonator {
     resolution -= resolution & 1; // Must be even!
     resolution_ = std::min(resolution, kMaxModes);
   }
+
+  // LXR: change the number of modes while it rings. Modes that come back start
+  // silent (their state stood still while they were off).
+  inline void set_resolution_live(int32_t resolution) {
+    resolution -= resolution & 1;
+    resolution = std::min(resolution, kMaxModes);
+    for (int32_t i = resolution_; i < resolution; ++i) {
+      f_[i].Init();
+    }
+    resolution_ = resolution;
+  }
   
  private:
   int32_t ComputeFilters();

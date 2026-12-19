@@ -10,6 +10,7 @@
 #include "Soundengine/DSPAudio/EnginePost.h"
 #include "Soundengine/DSPAudio/modulationNode.h"
 #include "Soundengine/DSPAudio/FX/FxRamBuffer.h"
+#include "Soundengine/DSPAudio/FX/MasterBus.h"	//MOD: masterBus_active
 #include <string.h>
 #include <math.h>
 
@@ -125,6 +126,7 @@ void RingsV_calcSyncBlock(RingsVoice* v, int16_t* buf, const uint8_t size)
 		exc[i] = tr[i] * g;
 	const uint8_t strum = v->strum;
 	v->strum = 0;
+	rings_lite = masterBus_active;	//MOD: fewer modes while FX3 runs
 	ringsVoiceCore_render(FX_BUFFER_B, exc, out, size, &v->par, enginePost_pitch((VoiceCommon*)v), strum);
 	for(uint8_t i=0;i<size;i++)
 		buf[i] = enginePost_s16(out[i] * RINGS_OUT_GAIN);

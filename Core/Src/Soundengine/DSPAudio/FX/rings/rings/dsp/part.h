@@ -91,6 +91,19 @@ class Part {
     dirty_ = true;
   }
   
+  // LXR: number of modes of the modal model (28; fewer to save CPU), live
+  inline void set_modal_resolution(int32_t resolution) {
+    if (resolution == modal_resolution_) {
+      return;
+    }
+    modal_resolution_ = resolution;
+    if (model_ == RESONATOR_MODEL_MODAL && !dirty_) {
+      for (int32_t i = 0; i < polyphony_; ++i) {
+        resonator_[i].set_resolution_live(resolution);
+      }
+    }
+  }
+
   inline ResonatorModel model() const { return model_; }
   inline void set_model(ResonatorModel model) {
     if (model != model_) {
@@ -152,6 +165,7 @@ class Part {
   
   bool bypass_;
   bool dirty_;
+  int32_t modal_resolution_;  // LXR
 
   ResonatorModel model_;
 

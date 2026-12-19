@@ -29,6 +29,7 @@
 #include <string.h>
 #include "Soundengine/DSPAudio/FX/FxRamBuffer.h"
 #include "Soundengine/DSPAudio/FX/RingsFx.h"	//MOD
+#include "Soundengine/DSPAudio/FX/MasterBus.h"	//MOD: masterBus_active (fewer Rings modes)
 #include "Soundengine/DSPAudio/RingsVoice.h"
 
 INDTCMZ FxBus fxBus;
@@ -170,6 +171,7 @@ static void FxBus_processSlot(FxBus* b, int16_t *fxBuffer, int32_t* out, int32_t
 		break;
 #else
 	case FX_RINGS:	//MOD: slot A only, in its delay buffer
+		rings_lite = masterBus_active;	//fewer modes while FX3 runs
 		RingsFx_process(FX_BUFFER, fxBuffer, out, size, channels, b->dryWet, b->parameter, &kitEngines[KIT_RNG_OFFSET]);
 		break;
 #endif
