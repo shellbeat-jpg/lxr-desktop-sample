@@ -429,6 +429,9 @@ enum ParamEnums
 	PAR_FXB_PRS,
 	PAR_STEP_ACCENT,	//MOD: accent of the selected step (menu only, stored in the step)
 	PAR_REC,			//MOD: PAR_OCT_RND (was the WAV recorder mode, now PAR_REC_LEN)
+	PAR_RNG_MDL,		//MOD: Rings effect: model, frequency, strum source (menu only, kit data KIT_RNG_OFFSET)
+	PAR_RNG_FRQ,
+	PAR_RNG_STR,
 
 	
 	//#########################################

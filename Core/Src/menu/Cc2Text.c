@@ -14,6 +14,7 @@
 #include "menu/CcNr2Text.h"
 #include "menu/menu.h"
 #include "Preset/KitEngines.h"
+#include "Soundengine/FxBus.h"	//MOD: Rings names of the FX parameters
 
 
 //-----------------------------------------------------------------
@@ -439,6 +440,9 @@ uint8_t getModTargetIdxFromGapIdx(uint8_t v, uint8_t gapidx)
 uint8_t modTargetNameIdx(const uint8_t idx)
 {
 	uint16_t par = pgm_read_word(&modTargets[idx].param);
+	//MOD: FX slot A running Rings: P1..P4 are structure, brightness, damping, position
+	if(par >= PAR_FX_P1 && par <= PAR_FX_P4 && fxBus.fxType == FX_RINGS)
+		return (uint8_t)(TEXT_RNG_STC + (par - PAR_FX_P1));
 	//MOD: the main oscillator waveform of voice 4 / 6 with an added engine stands for
 	//the engine setting the stock snare / hi-hat doesn't have (slot_modDestination)
 	if((par == PAR_OSC_WAVE_SNARE && kitEngines[3] >= ENGINE_MODAL) || (par == PAR_WAVE1_HH && kitEngines[5] >= ENGINE_MODAL))

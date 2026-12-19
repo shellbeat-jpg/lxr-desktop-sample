@@ -46,6 +46,7 @@ typedef struct ImageFileHeaderStruct
 #include "Preset/PresetManager.h"
 #include "Soundengine/Soundengine.h"
 #include "Soundengine/DSPAudio/random.h"
+#include "Soundengine/FxBus.h"	//MOD: FxBus_tick
 #include "Soundengine/USB/usb_manager.h"
 #include "Soundengine/MIDI/Uart.h"
 #include "SampleRom/sampleFlash.h"
@@ -987,6 +988,7 @@ lcd_process_display_interrupt = 1;
 	  adc_checkPots();
 	  soundengine_process();
 	  rec_process();	//MOD: WAV recorder: write to the card
+	  FxBus_tick();	//MOD: Rings: set up / clear the delay buffers
 	  seq_processKitLoad();	//MOD: the kit of a pattern change
 	//  menu_tick();
 	  screensaver_check();
